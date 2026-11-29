@@ -58,8 +58,33 @@ share one set of memory channels (a NUMA domain, 8 in all).
   (`makemg gpu`), GPU with single precision on the card (`makemg gpus`). The CPU side is always
   double precision; there was no single-precision CPU build.
 - Each was built with MAXQ 12 (the number of values a cell can hold; our default, needed for the
-  gravity wave runs) and with MAXQ 7 (the smallest for 3D gas, as on the slide).
+  gravity wave runs), with MAXQ 7 (the smallest for 3D gas, as on the slide), and with MAXQ 64 (for
+  runs with many scalars, e.g. Sod + 50 scalars needs 57).
 - Built for the L40S (`sm_89`) with the Aire module `openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2`.
+
+#### Programs
+
+MAXQ is fixed when mg_g is compiled (`#define MAXQ` in `mg_g/struct.h` sets the size of arrays in
+every cell and face), so there is one program per MAXQ. The GPU code's limit on values per cell
+follows it (`GQ = MAXQ` in `gpu.cu`). Each folder's `build.sh` sets MAXQ for its own build only and
+puts `struct.h` back to 12. Paths are relative to the `mg_glob` directory:
+
+| MAXQ | CPU (double) | GPU, double on the card | GPU, single on the card |
+|---|---|---|---|
+| 7 | `mg_cpu_double_q7/bin/mg_g` (built 24 Nov) | `mg_gpu_double_q7/bin/mg_g_gpu` (26 Nov) | `mg_gpu_single_q7/bin/mg_g_gpus` (26 Nov) |
+| 12 | `mg_cpu_double/bin/mg_g` (29 Nov) | `mg_gpu_double/bin/mg_g_gpu` (29 Nov) | `mg_gpu_single/bin/mg_g_gpus` (29 Nov) |
+| 64 | `mg_cpu_double_q64/bin/mg_g` (29 Nov) | `mg_gpu_double_q64/bin/mg_g_gpu` (29 Nov) | `mg_gpu_single_q64/bin/mg_g_gpus` (29 Nov) |
+
+- The CPU side is double precision in all of them. Each CPU program also contains the GPU code as an
+  emulation on the CPU (the `gpu` command), without a card.
+- They are not all from the same code:
+  - **MAXQ 7, CPU (24 Nov):** built before the several-card code of 25 Nov. Fine for CPU-only runs,
+    which is all it is used for; it ran the MAXQ 7 CPU results.
+  - **MAXQ 7, GPU (26 Nov):** have the several-card code; they ran the $630^3$ runs. On the card
+    they still use the old fixed limit of 12 values per cell.
+  - **MAXQ 12 and 64 (29 Nov):** the latest code, with the GPU limit following MAXQ.
+- So comparisons between MAXQ 7 and the others mix code versions as well as MAXQ.
+- For another MAXQ, copy a `_q64` folder and change the number in its `build.sh`.
 
 #### Compilers, flags and libraries
 
