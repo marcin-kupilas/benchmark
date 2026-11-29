@@ -15,6 +15,32 @@ Speeds are in **cell updates per second**: cells × time steps ÷ wall-clock tim
 - Grids of $100^3$, $200^3$, $400^3$ and $630^3$ cells (input files `sod3.dat`, `sod3b.dat`, and
   copies of them with more cells).
 
+**Set-up** (`sod3.dat`, `CASE CIRCLE` in `usr.c`):
+
+- Domain $0 \le x, y, z \le 2$, one octant of the sphere: `SYMMETRIC` boundaries at 0, `FREE`
+  (outflow) at 2.
+- Gas at rest, $\gamma = 1.4$. Inside the sphere $r \le 1$: density 1, pressure 1. Outside:
+  density 0.125, pressure 0.1.
+- Scheme: explicit, second order, Godunov solver (`god`), `nowellbal`, no scalars. Time step from the
+  Courant number `cn 0.3` per direction (0.9 summed over the 3 directions), so it shrinks as the
+  cells get smaller.
+
+**How it is run.** mg_g reads commands from a small input file on standard input. `march n` takes
+n time steps:
+
+| Run | Commands | Steps |
+|---|---|---|
+| CPU scaling (one MPI job) | `$read sod3`, `norepart`, `march 3`, `march 20`, `q` | 3 to settle, then 20 timed |
+| CPU independent jobs | `$read sod3`, `march 3`, `march 20`, `q` | 3 to settle, then 20 timed |
+| GPU (1 or 6 cards) | `$read sod3…`, `gpu`, `march 3`, `march 10`, `march 110`, `q` | 3 to settle, then 10 and 110 timed |
+
+- `norepart` keeps the first split of the grid between processes for the whole run (the slabs of
+  planes are never rebalanced).
+- `gpu` switches on the GPU code, so every `march` after it runs on the card(s).
+- The runs are short (23 or 123 steps), so the blast has only just started to spread: simulated
+  time t = 0.0857 after 123 steps on $400^3$, and 0.0540 on $630^3$. They measure speed, not the
+  solution.
+
 ### Hardware
 
 | | CPU node | GPU node |
@@ -97,8 +123,8 @@ Everything is linked with `mpic++ -Ikpp_obj`, against:
 
 ### Timing
 
-- **CPU:** `march 3` to settle, then `march 20` (`march 50` for $100^3$) timed. The speed is mg_g's
-  "wall clock speed" for the timed march.
+- **CPU:** `march 3` to settle, then `march 20` timed. The speed is mg_g's "wall clock speed" for
+  the timed march.
 - **GPU:** `march 3`, then two timed marches of 10 and 110 steps. Taking the difference removes the
   fixed copy cost: speed per step = 100 × cells ÷ (time of `march 110` − time of `march 10`).
 - **Checks:** every run of the same grid reached the same simulated time, whatever the number of
