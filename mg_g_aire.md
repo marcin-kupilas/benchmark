@@ -114,12 +114,45 @@ Everything is linked with `mpic++ -Ikpp_obj`, against:
 
 ### How the GPU code works
 
-- The GPU path covers uniform Cartesian grids only. Typing `gpu` in mg_g switches it on, and each
-  `march` then runs on the card(s).
-- The CPU side keeps the whole grid. Each `march` copies it to the card, takes the steps there and
-  copies it back, which is a fixed cost per `march`.
-- Several cards: one MPI process per card. Each process takes a slab of planes of the last
-  coordinate, and the cards swap their edge planes (through main memory) three times a step.
+The GPU path covers uniform Cartesian grids only. Typing `gpu` in mg_g switches it on, and each
+`march` then runs on the card(s). The CPU side keeps the whole grid, in double precision, in its
+usual cells.
+
+**One `march n` on the GPU:**
+
+1. **CPU → card, once.** The solution on the finest level is copied into flat arrays on the card,
+   together with tables worked out on the CPU (boundary states; for the atmosphere cases the
+   balanced background, sponge and wave forcing).
+2. **On the card, every step.** The card does the whole time step itself:
+   - the primitives and the largest wave speed, which sets the time step;
+   - for each direction, the first-order face fluxes, added into the cells; then the half step;
+   - the limited slopes and second-order fluxes; then the full update;
+   - the sources.
+
+   The new solution stays on the card for the next step.
+3. **Card → CPU, once.** After the n steps, the solution is copied back into the CPU's cells. The
+   CPU then fills in the coarser levels and does all output.
+
+**What the CPU does during the steps.** It sets the time step from the card's largest wave speed and
+keeps the clock and the time-dependent boundary values. With several cards, it also stages the edge
+planes through main memory, swaps them over MPI, and agrees the time step with the other processes.
+It does not see the solution: its cells keep the state from the start of the `march`, there is no
+regridding, and there is no output until the `march` ends. If the job stops mid-`march`, those
+steps are lost.
+
+**Fixed cost per `march`.** The copy to the card and back takes about 30 s on one card at $400^3$, and
+about 22 s on 6 cards at $630^3$. To get output during a long run, split it into several marches,
+each followed by a `write`, and keep each `march` long enough for the copy to be small. For
+example, 1000 steps at $400^3$ on one card take about 7 minutes in double, so the copy adds under 10%.
+
+**Several cards.** One MPI process per card. Each process takes a slab of planes of the last
+coordinate, and only the edge planes travel during the steps, three times a step: the primitives at
+the start, the primitives after the half step, and the slopes. They go card → main memory → MPI
+→ the neighbour's main memory → its card.
+
+**Precision.** In the single-precision program, the working arrays and the arithmetic on the card
+(primitives, slopes, fluxes, rates) are 4-byte numbers. The solution stored on the card stays
+double, and so does the CPU side.
 
 ### Timing
 
