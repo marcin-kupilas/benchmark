@@ -1,0 +1,174 @@
+# mg_g speed tests on Aire (CPU and GPU)
+
+Speed of the `mg_g` code (`mg_glob`) on the Aire cluster, on its CPU nodes and its NVIDIA L40S
+GPUs, measured 24–27 Nov 2026. The test is the one used for the speed slide in `amr.pdf`
+(Sam's desktop: Ryzen 9 9950X CPU, RTX 5060 GPU), so the two can be compared.
+
+Speeds are in **cell updates per second**: cells × time steps ÷ wall-clock time.
+
+## Method
+
+### Test problem
+
+- 3D spherical Sod shock tube on a uniform grid (one level, no refinement: `refcrit -1`,
+  `derefcrit 0`), no gravity, explicit second-order scheme.
+- Grids of $100^3$, $200^3$, $400^3$ and $630^3$ cells (input files `sod3.dat`, `sod3b.dat`, and
+  copies of them with more cells).
+
+### Hardware
+
+| | CPU node | GPU node |
+|---|---|---|
+| Processors | 2 × AMD EPYC 9634, 168 cores, max 3.7 GHz | 24 cores |
+| Cards | – | 3 × NVIDIA L40S, 45 GB each |
+| Main memory | 772 GB | 256 GB |
+
+Inside a CPU node, 7 cores share one L3 cache (a "chiplet", 24 in all), and 21 cores (3 chiplets)
+share one set of memory channels (a NUMA domain, 8 in all).
+
+### Builds
+
+- One source, three programs: CPU (`makemg mpi`), GPU with double-precision arithmetic on the card
+  (`makemg gpu`), GPU with single precision on the card (`makemg gpus`). The CPU side is always
+  double precision; there was no single-precision CPU build.
+- Each was built with MAXQ 12 (the number of values a cell can hold; our default, needed for the
+  gravity wave runs) and with MAXQ 7 (the smallest for 3D gas, as on the slide).
+- Built for the L40S (`sm_89`) with the Aire module `openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2`.
+
+### How the GPU code works
+
+- The GPU path covers uniform Cartesian grids only. Typing `gpu` in mg_g switches it on, and each
+  `march` then runs on the card(s).
+- The CPU side keeps the whole grid. Each `march` copies it to the card, takes the steps there and
+  copies it back, which is a fixed cost per `march`.
+- Several cards: one MPI process per card. Each process takes a slab of planes of the last
+  coordinate, and the cards swap their edge planes (through main memory) three times a step.
+
+### Timing
+
+- **CPU:** `march 3` to settle, then `march 20` (`march 50` for $100^3$) timed. The speed is mg_g's
+  "wall clock speed" for the timed march.
+- **GPU:** `march 3`, then two timed marches of 10 and 110 steps. Taking the difference removes the
+  fixed copy cost: speed per step = 100 × cells ÷ (time of `march 110` − time of `march 10`).
+- **Checks:** every run of the same grid reached the same simulated time, whatever the number of
+  processes, cards, MAXQ or precision.
+
+### Tests
+
+- **CPU scaling:** one MPI job on more and more cores of one node (1–168), with processes bound to
+  cores (`--bind-to core`, filled in order) and no repartitioning (`norepart`).
+- **CPU independent jobs:** N separate 1-core jobs at once on one node, job j on core j ($100^3$).
+- **GPU:** one card and one core ($100^3$–$400^3$); 6 cards on 2 GPU nodes with one process and one
+  core per card ($630^3$, MAXQ 7).
+- **MPI settings on Aire:** Open MPI's default network library (Omni-Path, PSM2) crashed, both
+  inside a node and between nodes. Inside a node the runs use shared memory
+  (`--mca pml ob1 --mca btl self,sm`), and between nodes plain TCP
+  (`--mca pml ob1 --mca btl self,sm,tcp`).
+
+## Results
+
+### CPU: one job over more cores (double precision)
+
+| Processes | $100^3$ MAXQ 12 | $100^3$ MAXQ 7 | $200^3$ MAXQ 12 | $200^3$ MAXQ 7 | $400^3$ MAXQ 12 | $400^3$ MAXQ 7 |
+|---|---|---|---|---|---|---|
+| 1 | 1.16e6 | 1.24e6 | 1.12e6 | 1.23e6 | 0.22e6 * | |
+| 2 | 1.99e6 | 2.03e6 | 1.96e6 | 2.01e6 | | |
+| 4 | 2.91e6 | 3.12e6 | 2.88e6 | 2.82e6 | | |
+| 8 | 3.25e6 | 3.01e6 | 3.31e6 | 3.25e6 | | |
+| 16 | 4.91e6 | 4.67e6 | 5.07e6 | 4.82e6 | | |
+| 32 | 7.21e6 | 6.86e6 | 7.91e6 | 7.57e6 | 8.77e6 | 8.10e6 |
+| 64 | | | 12.9e6 | 12.4e6 | 15.0e6 | 13.7e6 |
+| 128 | | | | | 24.0e6 | 23.3e6 |
+| 168 (whole node) | | | | | **27.8e6** | **26.4e6** |
+
+\* A separate run, on another CPU node. One core on $400^3$ is 5 times slower per cell than on $100^3$
+or $200^3$; not yet understood.
+
+- More cores help, but far from in proportion. Each doubling gives about 1.6 times the speed from 8
+  to 128 processes, and the whole node gives 24 times one core.
+- 4 to 8 processes gain almost nothing, because they all sit in one chiplet and share its memory
+  bandwidth.
+- Bigger grids scale a little better (more work per process for the same communication).
+- MAXQ 7 and 12 are within about 10%, with no consistent difference.
+
+### CPU: many separate 1-core jobs at once ($100^3$, double)
+
+| Jobs at once | Each job, MAXQ 12 | All together, MAXQ 12 | Each job, MAXQ 7 | All together, MAXQ 7 |
+|---|---|---|---|---|
+| 1 | 1.16e6 | 1.2e6 | 1.24e6 | 1.2e6 |
+| 2 | 1.08e6 | 2.2e6 | 1.16e6 | 2.3e6 |
+| 4 | 0.80e6 | 3.2e6 | 0.80e6 | 3.2e6 |
+| 8 | 0.53e6 | 4.2e6 | 0.50e6 | 4.0e6 |
+| 16 | 0.38e6 | 6.1e6 | 0.36e6 | 5.7e6 |
+| 32 | 0.38e6 | 12.2e6 | 0.35e6 | 11.1e6 |
+| 64 | 0.34e6 | 21.9e6 | 0.31e6 | 20.1e6 |
+| 168 | 0.33e6 | **55.2e6** | 0.31e6 | **51.2e6** |
+
+- **Memory bandwidth is the limit, per group of cores.** One chiplet tops out at about 3.2e6 and one
+  NUMA domain at about 6.9e6 together. A job alone in a new chiplet or domain runs at nearly full
+  speed (0.94–1.17e6).
+- **The whole node does 5.5e7, 48 times one job.** That's twice one MPI job on all 168 cores (2.8e7),
+  which spends much of its time exchanging boundaries: each slab is only about 2.4 planes thick.
+- Spreading MPI processes over chiplets (`--map-by l3cache` or `--map-by numa`) should help at low
+  core counts; not tested.
+
+### GPU: one L40S and one core
+
+| Precision (on the card) | MAXQ | $100^3$ | $200^3$ | $400^3$ |
+|---|---|---|---|---|
+| double | 12 | 1.5e8 | 1.4e8 | 1.47e8 |
+| double | 7 | 1.5e8 | 1.4e8 | |
+| single | 12 | 3.6e8 | 2.8e8 | 3.30e8 |
+| single | 7 | 4.3e8 † | 2.9e8 | |
+| RTX 5060 on the slide, double / single | 7 | 5.4e7 / 1.8e8 | 5.8e7 / 1.9e8 | |
+
+† Rests on only 0.23–0.28 s of timing, so probably noise.
+
+- **Single is 2–2.5 times double.** The card is much faster than that at single-precision arithmetic,
+  so the code is probably limited by moving data.
+- **MAXQ makes no difference on the card,** because the card stores only the values in use (7 here).
+- **Speed per cell hardly depends on grid size.** The copy to the card and back costs about 30 s per
+  `march` at $400^3$.
+
+### GPU: 6 L40S on 2 nodes ($630^3$ = 2.5e8 cells, MAXQ 7, MPI over TCP)
+
+| Precision (on the cards) | Time per step | Speed | Per card |
+|---|---|---|---|
+| single | 0.22 s | **1.13e9** | 1.89e8 |
+| double | 0.52 s | **4.84e8** | 0.81e8 |
+
+- **6 cards are about 3.3–3.4 times one card.** Each card runs at 55–57% of its speed alone. The likely
+  cost is the edge-plane swaps (three a step, through main memory and over TCP between the nodes);
+  not measured separately.
+- The copy cost per `march` falls to about 22 s, because each card copies only its own slab.
+
+### Memory
+
+| Run | Main memory per cell |
+|---|---|
+| MAXQ 12, CPU or GPU run | 1.7–1.9 kB |
+| MAXQ 7, GPU run | 1.65–1.7 kB |
+| On the card | about 340 bytes in double (Sam's figure, not measured); about half in single |
+
+- **Main memory, not the cards, limits the problem size.** The CPU side keeps the whole grid.
+- The largest grid on one GPU node (240 GB usable) is about $500^3$ (MAXQ 12) or $520^3$ (MAXQ 7).
+  $630^3$ needs 2 GPU nodes, and $800^3$ needs 4–5.
+
+### CPU node vs GPU, and Aire vs the slide
+
+| | Precision | Aire | Slide (Ryzen 9 9950X / RTX 5060) |
+|---|---|---|---|
+| 1 CPU core | double | 1.1–1.2e6 | 1.8e6 |
+| 16 cores, one MPI job ($100^3$) | double | 4.7e6 | 4.3e6 |
+| Whole CPU node, one MPI job (168 cores, $400^3$) | double | 2.6–2.8e7 | – |
+| Whole CPU node, 168 separate jobs ($100^3$) | double | 5.5e7 | – |
+| One GPU | double | 1.4–1.5e8 | 5.4e7 |
+| One GPU | single | 2.9–3.6e8 | 1.8–1.9e8 |
+| 6 GPUs, 2 nodes ($630^3$) | double / single | 4.8e8 / 1.1e9 | – |
+
+- **One L40S in double is about 5 whole CPU nodes** running one MPI job, or about 120 single cores. In
+  single precision it is about 10 CPU nodes.
+- **Core for core, Aire is slower than the desktop** (3.7 vs 5.7 GHz), but a whole node is about 6 times
+  the desktop. The L40S is 1.5–3 times the RTX 5060.
+- **The GPU code covers uniform grids only.** For a problem that needs fine cells only in a small region,
+  the CPU code with adaptive refinement can still win.
