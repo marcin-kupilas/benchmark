@@ -35,6 +35,57 @@ share one set of memory channels (a NUMA domain, 8 in all).
   gravity wave runs) and with MAXQ 7 (the smallest for 3D gas, as on the slide).
 - Built for the L40S (`sm_89`) with the Aire module `openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2`.
 
+#### Compilers, flags and libraries
+
+All three programs are built by Sam's `makemg` from `src/Makefile`, after `module purge` and
+`module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2`. Below, `$mg` is the `mg_glob` directory.
+
+**Tools**
+
+| Tool | Version |
+|---|---|
+| C / C++ compilers (`gcc`, `g++`) | GCC 13.2.0 |
+| MPI (`mpicc`, `mpic++` wrap GCC 13.2.0) | Open MPI 5.0.6 |
+| CUDA (`nvcc`, `libcudart`) | CUDA 12.6 (V12.6.77), from `/opt/apps/pkg/compilers/cuda/12.6.2` |
+
+**Compiling mg_g**
+
+| Source files | Compiler | Flags |
+|---|---|---|
+| main code (`main.c`, `start.c`, `march.c`, `mg.c`, `mug.c`, `grid.c`, `usr.c`, `mf.c`, `photo.c`, …) | `g++` | `-O3 --no-warnings -DDOUBLE -I$mg/lib` |
+| `para.c` (processes and halo exchange; needs `mpi.h`) | `mpic++` | `-O3 --no-warnings -DDOUBLE -I$mg/lib` |
+| KPP chemistry, Roe solver, remap (`kpp.c`, `ionosphere_*.c`, `roe.c`, `remap.c`) | `gcc` | `-O3 --no-warnings -DDOUBLE -I$mg/lib` |
+| `gpu.cu`, CPU program (`makemg mpi`: host emulation) | `g++ -x c++` | `-O3 --no-warnings -DDOUBLE` |
+| `gpu.cu`, GPU double (`makemg gpu`) | `nvcc -x cu` | `-O3 -arch=sm_89 --extended-lambda -fmad=false -w -DDOUBLE` |
+| `gpu.cu`, GPU single (`makemg gpus`) | `nvcc -x cu` | as GPU double, plus `-DGPUSINGLE` |
+
+- `-DDOUBLE`: every `float` in the code becomes `double` (8-byte numbers). `-DGPUSINGLE` only changes
+  the arithmetic on the card to 4-byte numbers; the copy of the solution on the CPU side stays double.
+- `-I$mg/lib` picks up the X11 and readline header files kept in `lib`, since Aire has none installed.
+- `-fmad=false` stops `nvcc` merging multiplies and adds, so the card's arithmetic follows the CPU
+  code's more closely.
+- MAXQ (7 or 12) is set in `mg_g/struct.h` before the build, not by a flag.
+
+**Linking**
+
+Everything is linked with `mpic++ -Ikpp_obj`, against:
+
+| Library | What it is | How it was built |
+|---|---|---|
+| `$mg/lib/dparcmpi.a` | Sam's parallel library (parc, MPI version) | `mpicc -O3 -w -Wno-write-strings -DDOUBLE -I$mg/lib -DPARC_MPI` (`Createlib`) |
+| `$mg/lib/dmuvi.a` | Sam's plotting and command-line library (MUVI 2.20) | `gcc -O3 -w -Wno-write-strings -DDOUBLE -I$mg/lib` (`Createlib`) |
+| `-lX11` | X11 (plots) | system `/usr/lib64/libX11.so.6` |
+| `-lreadline -lncurses` | command line editing | system `libreadline.so.8`, `libncurses.so.6` |
+| `-lpthread` | threads | system |
+| `-lcudart` (GPU programs only) | CUDA runtime | `/opt/apps/pkg/compilers/cuda/12.6.2/lib64` |
+| Open MPI 5.0.6 | MPI library (added by `mpic++`) | the Aire module |
+
+- Sam's libraries are built in double precision (`dparcmpi.a`, `dmuvi.a`) to match mg_g. If they
+  were single precision, they would pass 4-byte numbers to a program that expects 8-byte ones.
+- Aire has the run-time X11, readline and ncurses libraries but not the `.so` links needed to link
+  against them, so `Createlib` adds those links in `$mg/lib/syslibs`, which is linked with
+  `-L$mg/lib/syslibs`.
+
 ### How the GPU code works
 
 - The GPU path covers uniform Cartesian grids only. Typing `gpu` in mg_g switches it on, and each
