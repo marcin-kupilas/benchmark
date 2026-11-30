@@ -218,8 +218,8 @@ and between nodes plain TCP (`--mca pml ob1 --mca btl self,sm,tcp`). Processes a
 | `mg_gpu_double_q7` | `mgpu2_630.sbatch` | spherical Sod, $630^3$, double | 2 GPU nodes × 1 card | not run (may not fit on the cards) |
 | `mg_cpu_double_q64` | `s50_200.sbatch` | spherical Sod + 50 scalars, $200^3$ | 8, 16, 32, 64 cores, one run after another, on a booked whole node | 9659058 |
 | `mg_gpu_single_q64` | `s50_200.sbatch` | spherical Sod + 50 scalars, $200^3$ | 1 card, 1 core; single then double | 9659059 |
-| `mg_cpu_double_q7` | `sodlast.sbatch` | planar Sod, 400 × 400 × 800 | 8, 16, 32, 64, 128 cores, one run after another, on a booked whole node | not yet submitted |
-| `mg_gpu_single_q7` | `sodlast.sbatch` | planar Sod, 400 × 400 × 800 | 1 card, 1 core, single | not yet submitted |
+| `mg_cpu_double_q7` | `sodlast.sbatch` | planar Sod, 400 × 400 × 800 | 8, 16, 32, 64, 128 cores, one run after another, on a booked whole node | 9674624 |
+| `mg_gpu_single_q7` | `sodlast.sbatch` | planar Sod, 400 × 400 × 800 | 1 card, 1 core, single | 9674625 |
 
 **Input files**
 
