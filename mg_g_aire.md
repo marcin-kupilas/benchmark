@@ -71,19 +71,19 @@ puts `struct.h` back to 12. Paths are relative to the `mg_glob` directory:
 
 | MAXQ | CPU (double) | GPU, double on the card | GPU, single on the card |
 |---|---|---|---|
-| 7 | `mg_cpu_double_q7/bin/mg_g` (built 24 Nov) | `mg_gpu_double_q7/bin/mg_g_gpu` (26 Nov) | `mg_gpu_single_q7/bin/mg_g_gpus` (26 Nov) |
-| 12 | `mg_cpu_double/bin/mg_g` (29 Nov) | `mg_gpu_double/bin/mg_g_gpu` (29 Nov) | `mg_gpu_single/bin/mg_g_gpus` (29 Nov) |
+| 7 | `mg_cpu_double_q7/bin/mg_g` (built 30 Nov) | `mg_gpu_double_q7/bin/mg_g_gpu` (26 Nov) | `mg_gpu_single_q7/bin/mg_g_gpus` (30 Nov) |
+| 12 | `mg_cpu_double/bin/mg_g` (30 Nov) | `mg_gpu_double/bin/mg_g_gpu` (29 Nov) | `mg_gpu_single/bin/mg_g_gpus` (30 Nov) |
 | 64 | `mg_cpu_double_q64/bin/mg_g` (29 Nov) | `mg_gpu_double_q64/bin/mg_g_gpu` (29 Nov) | `mg_gpu_single_q64/bin/mg_g_gpus` (29 Nov) |
 
 - The CPU side is double precision in all of them. Each CPU program also contains the GPU code as an
   emulation on the CPU (the `gpu` command), without a card.
 - They are not all from the same code:
-  - **MAXQ 7, CPU (24 Nov):** built before the several-card code of 25 Nov. Fine for CPU-only runs,
-    which is all it is used for; it ran the MAXQ 7 CPU results.
-  - **MAXQ 7, GPU (26 Nov):** have the several-card code; they ran the $630^3$ runs. On the card
-    they still use the old fixed limit of 12 values per cell.
-  - **MAXQ 12 and 64 (29 Nov):** the latest code, with the GPU limit following MAXQ.
-- So comparisons between MAXQ 7 and the others mix code versions as well as MAXQ.
+  - **MAXQ 7, GPU double (26 Nov):** has the several-card code, but on the card still the old fixed
+    limit of 12 values per cell. It ran the $630^3$ double run.
+  - **All the others (29–30 Nov):** the latest code, with the GPU limit following MAXQ. The 30 Nov
+    builds also have the planar Sod case `SODLAST`.
+  - The earlier results were run with older builds of the same folders (e.g. the MAXQ 7 CPU results
+    with the 24 Nov build); the previous programs are kept as `*.pre_*`.
 - For another MAXQ, copy a `_q64` folder and change the number in its `build.sh`.
 
 #### Compilers, flags and libraries
@@ -190,15 +190,62 @@ double, and so does the CPU side.
 
 ### Tests
 
-- **CPU scaling:** one MPI job on more and more cores of one node (1–168), with processes bound to
-  cores (`--bind-to core`, filled in order) and no repartitioning (`norepart`).
-- **CPU independent jobs:** N separate 1-core jobs at once on one node, job j on core j ($100^3$).
-- **GPU:** one card and one core ($100^3$–$400^3$); 6 cards on 2 GPU nodes with one process and one
-  core per card ($630^3$, MAXQ 7).
-- **MPI settings on Aire:** Open MPI's default network library (Omni-Path, PSM2) crashed, both
-  inside a node and between nodes. Inside a node the runs use shared memory
-  (`--mca pml ob1 --mca btl self,sm`), and between nodes plain TCP
-  (`--mca pml ob1 --mca btl self,sm,tcp`).
+**Where they are.** All test scripts, inputs and results are in `glob/speed_tests/` (moved there on
+30 Nov). Each folder there is named after the build its tests use. The programs stay in the build
+folders (`glob/<same name>/bin/`), so `speed_tests/mg_gpu_single_q7/` holds the tests of
+`glob/mg_gpu_single_q7/bin/mg_g_gpus`.
+
+**Running a test.** `cd glob/speed_tests/<folder>` and `sbatch <script>.sbatch`. Each job makes
+`run_<job number>/` in that folder, with the mg_g output, `machine.txt` (the node and its CPU or
+card) and a summary `speeds.txt`. The Slurm log is `<name>_<job number>.log`.
+
+**MPI settings on Aire.** Open MPI's default network library (Omni-Path, PSM2) crashed, both inside a
+node and between nodes. Inside a node the runs use shared memory (`--mca pml ob1 --mca btl self,sm`),
+and between nodes plain TCP (`--mca pml ob1 --mca btl self,sm,tcp`). Processes are bound to cores
+(`--bind-to core`, filled in order), and the CPU runs use `norepart`.
+
+**All test cases**
+
+| Folder in `speed_tests/` | Script | Problem | How it runs | Jobs |
+|---|---|---|---|---|
+| `mg_cpu_double`, `mg_cpu_double_q7` | `cpu_scaling.sbatch` | spherical Sod, $100^3$, $200^3$, $400^3$ | one MPI job on 1–168 cores of one node | 9624248 (MAXQ 12), 9624288 (MAXQ 7) |
+| `mg_cpu_double`, `mg_cpu_double_q7` | `independent.sbatch` | spherical Sod, $100^3$ | 1–168 separate 1-core jobs at once, job j on core j | 9624249, 9624289 |
+| `mg_cpu_double` | `one_core_400.sbatch` | spherical Sod, $400^3$ | 1 core | 9627465 |
+| `mg_gpu_double`, `mg_gpu_single` and their `_q7` | `gpu_speed.sbatch` | spherical Sod, $100^3$ and $200^3$ | 1 card, 4 cores | 9624225, 9624226, 9624290, 9624291 |
+| `mg_gpu_double`, `mg_gpu_single` | `gpu_400.sbatch` | spherical Sod, $400^3$ | 1 card, 1 core | 9627466, 9627467 |
+| `mg_gpu_double_q7`, `mg_gpu_single_q7` | `mgpu_630.sbatch` | spherical Sod, $630^3$ | 2 GPU nodes × 3 cards, 1 core per card | 9637624, 9637625 (first tries 9628966, 9628974 failed) |
+| `mg_gpu_single_q7` | `mgpu2_630.sbatch` | spherical Sod, $630^3$ | 2 GPU nodes × 1 card | 9657388 |
+| `mg_gpu_double_q7` | `mgpu2_630.sbatch` | spherical Sod, $630^3$, double | 2 GPU nodes × 1 card | not run (may not fit on the cards) |
+| `mg_cpu_double_q64` | `s50_200.sbatch` | spherical Sod + 50 scalars, $200^3$ | 8, 16, 32, 64 cores, one run after another, on a booked whole node | 9659058 |
+| `mg_gpu_single_q64` | `s50_200.sbatch` | spherical Sod + 50 scalars, $200^3$ | 1 card, 1 core; single then double | 9659059 |
+| `mg_cpu_double_q7` | `sodlast.sbatch` | planar Sod, 400 × 400 × 800 | 8, 16, 32, 64, 128 cores, one run after another, on a booked whole node | not yet submitted |
+| `mg_gpu_single_q7` | `sodlast.sbatch` | planar Sod, 400 × 400 × 800 | 1 card, 1 core, single | not yet submitted |
+
+**Input files**
+
+| File | Problem |
+|---|---|
+| `glob/mg_g/test_glob/sod3.dat`, `sod3b.dat` | spherical Sod (`CASE CIRCLE`, radius 1) on $[0,2]^3$, $100^3$ and $200^3$, symmetric at 0 and free at 2 |
+| `speed_tests/mg_cpu_double/sod3c.dat` (also in `mg_cpu_double_q7/`) | the same, $400^3$ |
+| `speed_tests/mg_gpu_single_q7/sod3f.dat` | the same, $630^3$ |
+| `speed_tests/mg_cpu_double_q64/sod3s50.dat` | the same, $200^3$, carrying 50 advected scalars (`CASE SCALAR`, `SCALARS 50 ADVECT 50`; needs MAXQ 64) |
+| `speed_tests/mg_cpu_double_q7/sodlast.dat` | planar Sod (`CASE SODLAST`): x and y from −25 to 25, z from 0 to 100, 400 × 400 × 800 cells of 0.125, interface at z = 50, outflow (`FREE`) on every face. z is listed last, so the processes get slabs of x–y planes and the waves cross them |
+
+All use `god` (the Godunov solver), `nowellbal`, `cn 0.3` and one level (`refcrit -1`, `derefcrit 0`).
+
+**The planar Sod case (`CASE SODLAST`, added to `mg_g/usr.c` on 30 Nov).** The same states as `SOD`
+(density 1 and pressure 1 on one side, 0.125 and 0.1 on the other), but with the interface across the
+**last** listed coordinate, at 50 (fixed in the code, whatever the domain), so the waves travel along
+the direction the processes are split in. Shock speed about 1.75: it reaches z = 100 at about
+t = 29. Rarefaction head about 1.18: it reaches z = 0 at about t = 42. The tests reach only about
+t = 0.4 (CPU) and 2.3 (GPU).
+
+**Notes**
+
+- `.dat` lines must stay under about 100 characters (longer ones are ignored).
+- `write` on more than one process fails if the data path (`$mg_g_data`) is very long: the extra
+  processes' file names come out garbled (seen with a path of about 100 characters). Use a short path.
+- `*.pre_halo` scripts are the versions from before the 26 Nov MPI fix, kept for reference.
 
 ## Results
 
