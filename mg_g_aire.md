@@ -265,17 +265,45 @@ or $200^3$; not yet understood.
 - **Speed per cell hardly depends on grid size.** The copy to the card and back costs about 30 s per
   `march` at $400^3$.
 
-### GPU: 6 L40S on 2 nodes ($630^3$ = 2.5e8 cells, MAXQ 7, MPI over TCP)
+### GPU: several L40S on 2 nodes ($630^3$ = 2.5e8 cells, MAXQ 7, MPI over TCP)
 
-| Precision (on the cards) | Time per step | Speed | Per card |
+One process and one core per card. $630^3$ needs 2 GPU nodes for its main memory (about 206 GB per node).
+
+| Cards | Precision (on the cards) | Time per step | Speed | Per card |
+|---|---|---|---|---|
+| 6 (3 per node) | single | 0.22 s | **1.13e9** | 1.89e8 |
+| 6 (3 per node) | double | 0.52 s | **4.84e8** | 0.81e8 |
+| 2 (1 per node) | single | 0.66 s | **3.78e8** | 1.89e8 |
+
+- **Each card runs at 55–57% of its speed alone,** with 2 cards as with 6. So 6 cards are about 3.3–3.4
+  times one card, and 2 cards 1.14 times. The likely cost is the edge-plane swaps (three a step,
+  through main memory and over TCP between the nodes); not measured separately.
+- The copy cost per `march` is about 22 s with 6 cards and about 110 s with 2, because it scales with
+  the size of each card's slab.
+
+### Sod with 50 scalars ($200^3$, MAXQ 64, 57 values per cell)
+
+The $200^3$ Sod carrying 50 advected scalars (`CASE SCALAR`, `SCALARS 50 ADVECT 50`), with the MAXQ 64
+programs, compared with the plain $200^3$ Sod (7 values per cell). CPU: one MPI job on 8–64 cores of
+a booked whole node, double. GPU: one card and one core.
+
+| Run | 50 scalars | Plain Sod | Slowdown |
 |---|---|---|---|
-| single | 0.22 s | **1.13e9** | 1.89e8 |
-| double | 0.52 s | **4.84e8** | 0.81e8 |
+| CPU, 8 cores | 0.99e6 | 3.31e6 | 3.3 |
+| CPU, 16 cores | 1.55e6 | 5.07e6 | 3.3 |
+| CPU, 32 cores | 2.26e6 | 7.91e6 | 3.5 |
+| CPU, 64 cores | 3.48e6 | 12.9e6 | 3.7 |
+| 1 L40S, single | 1.72e7 | 2.8e8 | 16 |
+| 1 L40S, double | 8.4e6 | 1.4e8 | 17 |
 
-- **6 cards are about 3.3–3.4 times one card.** Each card runs at 55–57% of its speed alone. The likely
-  cost is the edge-plane swaps (three a step, through main memory and over TCP between the nodes);
-  not measured separately.
-- The copy cost per `march` falls to about 22 s, because each card copies only its own slab.
+- **The card slows down far more than the data per cell grows** (about 7.8 times). The likely reason,
+  not measured: with up to 64 values per cell, each thread's working arrays no longer fit in the
+  card's fastest memory (registers), and fewer threads run at once.
+- **The CPU slows down much less**, because much of its work per cell does not depend on the scalars
+  (the gas, the Riemann solves, walking the cell lists).
+- **So with many species, the card's lead shrinks a lot:** one card in double is 2.4 times 64 cores (4.9
+  times in single), against about 11 times for the plain Sod.
+- Main memory: 4.6 kB per cell on the GPU node (36.5 GB at $200^3$).
 
 ### Memory
 
@@ -283,6 +311,7 @@ or $200^3$; not yet understood.
 |---|---|
 | MAXQ 12, CPU or GPU run | 1.7–1.9 kB |
 | MAXQ 7, GPU run | 1.65–1.7 kB |
+| MAXQ 64 + 50 scalars, GPU run | 4.6 kB |
 | On the card | about 340 bytes in double (Sam's figure, not measured); about half in single |
 
 - **Main memory, not the cards, limits the problem size.** The CPU side keeps the whole grid.
@@ -300,6 +329,8 @@ or $200^3$; not yet understood.
 | One GPU | double | 1.4–1.5e8 | 5.4e7 |
 | One GPU | single | 2.9–3.6e8 | 1.8–1.9e8 |
 | 6 GPUs, 2 nodes ($630^3$) | double / single | 4.8e8 / 1.1e9 | – |
+| 2 GPUs, 2 nodes ($630^3$) | single | 3.8e8 | – |
+| One GPU, 50 scalars ($200^3$) | double / single | 8.4e6 / 1.7e7 | – |
 
 - **One L40S in double is about 5 whole CPU nodes** running one MPI job, or about 120 single cores. In
   single precision it is about 10 CPU nodes.
@@ -307,3 +338,5 @@ or $200^3$; not yet understood.
   the desktop. The L40S is 1.5–3 times the RTX 5060.
 - **The GPU code covers uniform grids only.** For a problem that needs fine cells only in a small region,
   the CPU code with adaptive refinement can still win.
+- **With many species the card's lead shrinks:** with 50 scalars ($200^3$), one card in double is only 2.4
+  times 64 CPU cores (see "Sod with 50 scalars" above).
