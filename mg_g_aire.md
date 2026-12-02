@@ -6,6 +6,47 @@ GPUs, measured 24–27 Nov 2026. The test is the one used for the speed slide in
 
 Speeds are in **cell updates per second**: cells × time steps ÷ wall-clock time.
 
+## Contents
+
+- [Method](#method)
+  - [Test problem](#test-problem)
+  - [Hardware](#hardware)
+  - [Builds](#builds)
+    - [Programs](#programs)
+    - [Compilers, flags and libraries](#compilers-flags-and-libraries)
+  - [How the GPU code works](#how-the-gpu-code-works)
+  - [How the domain is split](#how-the-domain-is-split)
+  - [Timing](#timing)
+  - [Tests](#tests)
+- [Results](#results)
+  - [CPU: one job over more cores (double precision)](#cpu-one-job-over-more-cores-double-precision)
+  - [CPU: many separate 1-core jobs at once ($100^3$, double)](#cpu-many-separate-1-core-jobs-at-once-1003-double)
+  - [GPU: one L40S and one core](#gpu-one-l40s-and-one-core)
+  - [GPU: several L40S on 2 nodes ($630^3$ = 2.5e8 cells, MAXQ 7, MPI over TCP)](#gpu-several-l40s-on-2-nodes-6303--25e8-cells-maxq-7-mpi-over-tcp)
+  - [Sod with 50 scalars ($200^3$, MAXQ 64, 57 values per cell)](#sod-with-50-scalars-2003-maxq-64-57-values-per-cell)
+  - [Planar Sod, 400 × 400 × 800 (1.28e8 cells, MAXQ 7)](#planar-sod-400--400--800-128e8-cells-maxq-7)
+  - [Memory](#memory)
+  - [CPU node vs GPU, and Aire vs the slide](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+- [Appendix: inputs, builds and scripts of each case](#appendix-inputs-builds-and-scripts-of-each-case)
+  - [A1. CPU, one MPI job, MAXQ 12](#a1-cpu-one-mpi-job-maxq-12)
+  - [A2. CPU, one MPI job, MAXQ 7](#a2-cpu-one-mpi-job-maxq-7)
+  - [A3. CPU, separate 1-core jobs, MAXQ 12](#a3-cpu-separate-1-core-jobs-maxq-12)
+  - [A4. CPU, separate 1-core jobs, MAXQ 7](#a4-cpu-separate-1-core-jobs-maxq-7)
+  - [A5. CPU, one core, $400^3$, MAXQ 12](#a5-cpu-one-core-4003-maxq-12)
+  - [A6. One GPU, double, MAXQ 12, $100^3$ and $200^3$](#a6-one-gpu-double-maxq-12-1003-and-2003)
+  - [A7. One GPU, single, MAXQ 12, $100^3$ and $200^3$](#a7-one-gpu-single-maxq-12-1003-and-2003)
+  - [A8. One GPU, double, MAXQ 7, $100^3$ and $200^3$](#a8-one-gpu-double-maxq-7-1003-and-2003)
+  - [A9. One GPU, single, MAXQ 7, $100^3$ and $200^3$](#a9-one-gpu-single-maxq-7-1003-and-2003)
+  - [A10. One GPU, double, MAXQ 12, $400^3$](#a10-one-gpu-double-maxq-12-4003)
+  - [A11. One GPU, single, MAXQ 12, $400^3$](#a11-one-gpu-single-maxq-12-4003)
+  - [A12. 6 GPUs on 2 nodes, double, MAXQ 7, $630^3$](#a12-6-gpus-on-2-nodes-double-maxq-7-6303)
+  - [A13. 6 GPUs on 2 nodes, single, MAXQ 7, $630^3$](#a13-6-gpus-on-2-nodes-single-maxq-7-6303)
+  - [A14. 2 GPUs on 2 nodes, single, MAXQ 7, $630^3$](#a14-2-gpus-on-2-nodes-single-maxq-7-6303)
+  - [A15. CPU, Sod + 50 scalars, MAXQ 64](#a15-cpu-sod--50-scalars-maxq-64)
+  - [A16. One GPU, Sod + 50 scalars, MAXQ 64, single and double](#a16-one-gpu-sod--50-scalars-maxq-64-single-and-double)
+  - [A17. CPU, planar Sod, MAXQ 7](#a17-cpu-planar-sod-maxq-7)
+  - [A18. One GPU, planar Sod, single, MAXQ 7](#a18-one-gpu-planar-sod-single-maxq-7)
+
 ## Method
 
 ### Test problem
@@ -295,7 +336,7 @@ node and between nodes. Inside a node the runs use shared memory (`--mca pml ob1
 and between nodes plain TCP (`--mca pml ob1 --mca btl self,sm,tcp`). Processes are bound to cores
 (`--bind-to core`, filled in order), and the CPU runs use `norepart`.
 
-**All test cases**
+**All test cases** (the inputs, build and script of each are in the [Appendix](#appendix-inputs-builds-and-scripts-of-each-case))
 
 | Folder in `speed_tests/` | Script | Problem | How it runs | Jobs |
 |---|---|---|---|---|
@@ -505,3 +546,3653 @@ cores of a booked whole node, double. GPU: one card and one core, single.
   the CPU code with adaptive refinement can still win.
 - **With many species the card's lead shrinks:** with 50 scalars ($200^3$), one card in double is only 2.4
   times 64 CPU cores (see "Sod with 50 scalars" above).
+
+## Appendix: inputs, builds and scripts of each case
+
+Every case reported above, with its input file(s), how its program was built, and the exact Slurm
+script it was run with, copied from `glob/` on 2 Dec 2026. The flags were the same in every build
+of a folder; only the mg_g source changed between builds (see "Programs").
+
+### A1. CPU, one MPI job, MAXQ 12
+
+Job(s) 9624248. Script `speed_tests/mg_cpu_double/cpu_scaling.sbatch`.
+
+**Input file(s)**
+
+`mg_g/test_glob/sod3.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (22 Nov): 3D spherical Sod problem as mg_gas circlexyz.dat (100^3, one level),
+! no gravity, not well balanced; MAXQ 7 (mg_glob nq = 5 + iqte + iqs)
+START " "
+   LEVELS 1
+   XYZ 3
+      X 100 0.0 2.0 SYMMETRIC-FREE
+      Y 100 0.0 2.0 SYMMETRIC-FREE
+      Z 100 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+`mg_g/test_glob/sod3b.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (22 Nov): 3D spherical Sod problem as mg_gas circlexyz.dat (200^3, one level),
+! no gravity, not well balanced; MAXQ 7 (mg_glob nq = 5 + iqte + iqs)
+START " "
+   LEVELS 1
+   XYZ 3
+      X 200 0.0 2.0 SYMMETRIC-FREE
+      Y 200 0.0 2.0 SYMMETRIC-FREE
+      Z 200 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+`speed_tests/mg_cpu_double/sod3c.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test: 3D spherical Sod problem as sod3b.dat but 400^3, one level,
+! no gravity, not well balanced
+START " "
+   LEVELS 1
+   XYZ 3
+      X 400 0.0 2.0 SYMMETRIC-FREE
+      Y 400 0.0 2.0 SYMMETRIC-FREE
+      Z 400 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_cpu_double/bin/mg_g`** (MAXQ 12, `makemg mpi`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
+# makemg runs "make mpi" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+g++ -x c++ -O3 --no-warnings -DDOUBLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the CPU, double precision -> mg_cpu_double/bin/mg_g
+# Run:  bash build.sh   (on the login node; takes about a minute)
+
+# stop at the first error
+set -e
+
+# the glob directory
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+
+# load the compilers and MPI (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# build with Sam's makemg; "mpi" = CPU version, which it puts in mg_g/bin/mg_g
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g $G/mg_cpu_double/bin/mg_g
+ls -l $G/mg_cpu_double/bin/mg_g
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_scaling       # name shown in squeue
+#SBATCH --partition=nodes           # the standard CPU nodes (168 cores each)
+#SBATCH --nodes=1                   # one node
+#SBATCH --ntasks-per-node=168       # allow up to 168 MPI processes on it
+#SBATCH --exclusive                 # no other jobs on the node, so timings are clean
+#SBATCH --mem=0                     # all of the node's memory
+#SBATCH --time=02:00:00             # time limit
+#SBATCH --output=scaling_%j.log     # log file; %j is replaced by the job number
+
+# CPU scaling test: 3D Sod on uniform 100^3, 200^3 and 400^3 grids (amr.pdf speed slide).
+# Run from glob/speed_tests/mg_cpu_double:  sbatch cpu_scaling.sbatch
+
+# start from a clean set of modules, then load the MPI that mg_g was built with
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# full path of the mg_g binary (made by build.sh)
+BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_cpu_double/bin/mg_g
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+mkdir $RUN
+cd $RUN
+
+# copy in the three Sod input files: 100^3, 200^3 (from mg_g/test_glob) and 400^3 (from this folder)
+cp /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3.dat /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3b.dat ../sod3c.dat .
+
+# record which node the job ran on and its CPU
+hostname > machine.txt
+lscpu >> machine.txt
+
+# mg_g splits the grid into slabs of Z planes, one slab per process,
+# so np is capped to keep at least ~3 planes per process.
+# Each run: 3 settling steps, then 20 timed steps.
+#
+# "--mca pml ob1 --mca btl self,sm" makes Open MPI pass messages through shared memory on this node.
+# Without it Open MPI uses the Omni-Path network library, which crashed with 2 or more processes
+# in a test on the login node (24 Nov).
+
+# 100^3 (100 planes): np up to 32
+for np in 1 2 4 8 16 32
+do
+  # say in the log what is running
+  echo "100^3 np $np"
+  # write the commands mg_g reads: load the case, no repartitioning, march 3, march 20, quit
+  printf '$read sod3\nnorepart\nmarch 3\nmarch 20\nq\n' > s100.in
+  # run on np processes, each fixed to its own core
+  mpirun --mca pml ob1 --mca btl self,sm --bind-to core -np $np $BIN < s100.in > s100_np$np.out
+done
+
+# 200^3 (200 planes): np up to 64
+for np in 1 2 4 8 16 32 64
+do
+  # say in the log what is running
+  echo "200^3 np $np"
+  # write the commands mg_g reads (as above, for sod3b)
+  printf '$read sod3b\nnorepart\nmarch 3\nmarch 20\nq\n' > s200.in
+  # run on np processes, each fixed to its own core
+  mpirun --mca pml ob1 --mca btl self,sm --bind-to core -np $np $BIN < s200.in > s200_np$np.out
+done
+
+# 400^3 (400 planes): the high core counts (168 gives ~2.4 planes each)
+for np in 32 64 128 168
+do
+  # say in the log what is running
+  echo "400^3 np $np"
+  # write the commands mg_g reads (as above, for sod3c)
+  printf '$read sod3c\nnorepart\nmarch 3\nmarch 20\nq\n' > s400.in
+  # run on np processes, each fixed to its own core
+  mpirun --mca pml ob1 --mca btl self,sm --bind-to core -np $np $BIN < s400.in > s400_np$np.out
+done
+
+# collect the results into speeds.txt and show them in the log:
+# the last "wall clock speed" in each file is the timed march (cell updates per second)
+for f in s*_np*.out
+do
+  # (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+  echo "$f  $(grep -a 'wall clock speed' $f | tail -1)"
+done > speeds.txt
+cat speeds.txt
+```
+
+### A2. CPU, one MPI job, MAXQ 7
+
+Job(s) 9624288. Script `speed_tests/mg_cpu_double_q7/cpu_scaling.sbatch`.
+
+**Input file(s)**
+
+`mg_g/test_glob/sod3.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (22 Nov): 3D spherical Sod problem as mg_gas circlexyz.dat (100^3, one level),
+! no gravity, not well balanced; MAXQ 7 (mg_glob nq = 5 + iqte + iqs)
+START " "
+   LEVELS 1
+   XYZ 3
+      X 100 0.0 2.0 SYMMETRIC-FREE
+      Y 100 0.0 2.0 SYMMETRIC-FREE
+      Z 100 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+`mg_g/test_glob/sod3b.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (22 Nov): 3D spherical Sod problem as mg_gas circlexyz.dat (200^3, one level),
+! no gravity, not well balanced; MAXQ 7 (mg_glob nq = 5 + iqte + iqs)
+START " "
+   LEVELS 1
+   XYZ 3
+      X 200 0.0 2.0 SYMMETRIC-FREE
+      Y 200 0.0 2.0 SYMMETRIC-FREE
+      Z 200 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+`speed_tests/mg_cpu_double/sod3c.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test: 3D spherical Sod problem as sod3b.dat but 400^3, one level,
+! no gravity, not well balanced
+START " "
+   LEVELS 1
+   XYZ 3
+      X 400 0.0 2.0 SYMMETRIC-FREE
+      Y 400 0.0 2.0 SYMMETRIC-FREE
+      Z 400 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_cpu_double_q7/bin/mg_g`** (MAXQ 7, `makemg mpi`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
+# makemg runs "make mpi" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+g++ -x c++ -O3 --no-warnings -DDOUBLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the CPU, double precision, with MAXQ 7 -> mg_cpu_double_q7/bin/mg_g
+# MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
+# for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
+# Run:  bash build.sh   (on the login node; takes about a minute)
+
+# the glob directory and this folder
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+HERE=$G/mg_cpu_double_q7
+
+# load the compilers and MPI (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# keep a copy of struct.h, then set MAXQ to 7 for this build only
+cp $G/mg_g/struct.h $HERE/struct.h.saved
+sed -i 's/#define MAXQ 12/#define MAXQ 7/' $G/mg_g/struct.h
+grep 'define MAXQ' $G/mg_g/struct.h
+
+# remove old compiled pieces: make does not notice that struct.h changed, so everything must be recompiled
+rm -f $G/src/linux/*.o
+
+# build with Sam's makemg; "mpi" = CPU version, which it puts in mg_g/bin/mg_g
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g $HERE/bin/mg_g
+
+# put struct.h back (MAXQ 12) and remove the MAXQ 7 compiled pieces, so later builds start clean
+cp $HERE/struct.h.saved $G/mg_g/struct.h
+rm $HERE/struct.h.saved
+rm -f $G/src/linux/*.o
+grep 'define MAXQ' $G/mg_g/struct.h
+
+ls -l $HERE/bin/mg_g
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_scaling       # name shown in squeue
+#SBATCH --partition=nodes           # the standard CPU nodes (168 cores each)
+#SBATCH --nodes=1                   # one node
+#SBATCH --ntasks-per-node=168       # allow up to 168 MPI processes on it
+#SBATCH --exclusive                 # no other jobs on the node, so timings are clean
+#SBATCH --mem=0                     # all of the node's memory
+#SBATCH --time=02:00:00             # time limit
+#SBATCH --output=scaling_%j.log     # log file; %j is replaced by the job number
+
+# CPU scaling test: 3D Sod on uniform 100^3, 200^3 and 400^3 grids (amr.pdf speed slide).
+# Run from glob/speed_tests/mg_cpu_double_q7:  sbatch cpu_scaling.sbatch
+
+# start from a clean set of modules, then load the MPI that mg_g was built with
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# full path of the mg_g binary (made by build.sh)
+BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_cpu_double_q7/bin/mg_g
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+mkdir $RUN
+cd $RUN
+
+# copy in the three Sod input files: 100^3, 200^3 (from mg_g/test_glob) and 400^3 (from this folder)
+cp /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3.dat /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3b.dat ../sod3c.dat .
+
+# record which node the job ran on and its CPU
+hostname > machine.txt
+lscpu >> machine.txt
+
+# mg_g splits the grid into slabs of Z planes, one slab per process,
+# so np is capped to keep at least ~3 planes per process.
+# Each run: 3 settling steps, then 20 timed steps.
+#
+# "--mca pml ob1 --mca btl self,sm" makes Open MPI pass messages through shared memory on this node.
+# Without it Open MPI uses the Omni-Path network library, which crashed with 2 or more processes
+# in a test on the login node (24 Nov).
+
+# 100^3 (100 planes): np up to 32
+for np in 1 2 4 8 16 32
+do
+  # say in the log what is running
+  echo "100^3 np $np"
+  # write the commands mg_g reads: load the case, no repartitioning, march 3, march 20, quit
+  printf '$read sod3\nnorepart\nmarch 3\nmarch 20\nq\n' > s100.in
+  # run on np processes, each fixed to its own core
+  mpirun --mca pml ob1 --mca btl self,sm --bind-to core -np $np $BIN < s100.in > s100_np$np.out
+done
+
+# 200^3 (200 planes): np up to 64
+for np in 1 2 4 8 16 32 64
+do
+  # say in the log what is running
+  echo "200^3 np $np"
+  # write the commands mg_g reads (as above, for sod3b)
+  printf '$read sod3b\nnorepart\nmarch 3\nmarch 20\nq\n' > s200.in
+  # run on np processes, each fixed to its own core
+  mpirun --mca pml ob1 --mca btl self,sm --bind-to core -np $np $BIN < s200.in > s200_np$np.out
+done
+
+# 400^3 (400 planes): the high core counts (168 gives ~2.4 planes each)
+for np in 32 64 128 168
+do
+  # say in the log what is running
+  echo "400^3 np $np"
+  # write the commands mg_g reads (as above, for sod3c)
+  printf '$read sod3c\nnorepart\nmarch 3\nmarch 20\nq\n' > s400.in
+  # run on np processes, each fixed to its own core
+  mpirun --mca pml ob1 --mca btl self,sm --bind-to core -np $np $BIN < s400.in > s400_np$np.out
+done
+
+# collect the results into speeds.txt and show them in the log:
+# the last "wall clock speed" in each file is the timed march (cell updates per second)
+for f in s*_np*.out
+do
+  # (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+  echo "$f  $(grep -a 'wall clock speed' $f | tail -1)"
+done > speeds.txt
+cat speeds.txt
+```
+
+### A3. CPU, separate 1-core jobs, MAXQ 12
+
+Job(s) 9624249. Script `speed_tests/mg_cpu_double/independent.sbatch`.
+
+**Input file(s)**
+
+`mg_g/test_glob/sod3.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (22 Nov): 3D spherical Sod problem as mg_gas circlexyz.dat (100^3, one level),
+! no gravity, not well balanced; MAXQ 7 (mg_glob nq = 5 + iqte + iqs)
+START " "
+   LEVELS 1
+   XYZ 3
+      X 100 0.0 2.0 SYMMETRIC-FREE
+      Y 100 0.0 2.0 SYMMETRIC-FREE
+      Z 100 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_cpu_double/bin/mg_g`** (MAXQ 12, `makemg mpi`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
+# makemg runs "make mpi" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+g++ -x c++ -O3 --no-warnings -DDOUBLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the CPU, double precision -> mg_cpu_double/bin/mg_g
+# Run:  bash build.sh   (on the login node; takes about a minute)
+
+# stop at the first error
+set -e
+
+# the glob directory
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+
+# load the compilers and MPI (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# build with Sam's makemg; "mpi" = CPU version, which it puts in mg_g/bin/mg_g
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g $G/mg_cpu_double/bin/mg_g
+ls -l $G/mg_cpu_double/bin/mg_g
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_indep         # name shown in squeue
+#SBATCH --partition=nodes           # the standard CPU nodes (168 cores each)
+#SBATCH --nodes=1                   # one node
+#SBATCH --ntasks-per-node=168       # allow up to 168 processes on it
+#SBATCH --exclusive                 # no other jobs on the node, so timings are clean
+#SBATCH --mem=0                     # all of the node's memory
+#SBATCH --time=01:00:00             # time limit
+#SBATCH --output=indep_%j.log       # log file; %j is replaced by the job number
+
+# Memory bandwidth test: N separate 1-core runs of the 100^3 Sod case at the same time.
+# If each run gets slower as N grows, they are sharing the memory bandwidth.
+# Run from glob/speed_tests/mg_cpu_double:  sbatch independent.sbatch
+
+# start from a clean set of modules, then load the MPI that mg_g was built with
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# full path of the mg_g binary (made by build.sh)
+BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_cpu_double/bin/mg_g
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_${SLURM_JOB_ID}_ind
+mkdir $RUN
+cd $RUN
+
+# copy in the 100^3 Sod input file
+cp /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3.dat .
+
+# write the commands mg_g reads: load the case, march 3 (settle), march 20 (timed), quit
+printf '$read sod3\nmarch 3\nmarch 20\nq\n' > s100.in
+
+# loop over the number of jobs to run at once
+for N in 1 2 4 8 16 32 64 168
+do
+  # say in the log what is running
+  echo "$N jobs at once"
+
+  # start N jobs in the background (&), job j fixed to core j by taskset;
+  # --bind-to none stops Open MPI putting them all on core 0;
+  # "--mca pml ob1 --mca btl self,sm" keeps Open MPI off the Omni-Path network library,
+  # which crashed in a test (24 Nov) and has only a few slots per node for separate jobs
+  for ((j = 0; j < N; j++))
+  do
+    mpirun --mca pml ob1 --mca btl self,sm --bind-to none -np 1 taskset -c $j $BIN < s100.in > ind${N}_$j.out &
+  done
+
+  # wait until all N jobs have finished before starting the next N
+  wait
+done
+
+# collect the results into speeds.txt and show them in the log:
+# the last "wall clock speed" in each file is the timed march (cell updates per second)
+for f in ind*.out
+do
+  # (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+  echo "$f  $(grep -a 'wall clock speed' $f | tail -1)"
+done > speeds.txt
+cat speeds.txt
+```
+
+### A4. CPU, separate 1-core jobs, MAXQ 7
+
+Job(s) 9624289. Script `speed_tests/mg_cpu_double_q7/independent.sbatch`.
+
+**Input file(s)**
+
+`mg_g/test_glob/sod3.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (22 Nov): 3D spherical Sod problem as mg_gas circlexyz.dat (100^3, one level),
+! no gravity, not well balanced; MAXQ 7 (mg_glob nq = 5 + iqte + iqs)
+START " "
+   LEVELS 1
+   XYZ 3
+      X 100 0.0 2.0 SYMMETRIC-FREE
+      Y 100 0.0 2.0 SYMMETRIC-FREE
+      Z 100 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_cpu_double_q7/bin/mg_g`** (MAXQ 7, `makemg mpi`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
+# makemg runs "make mpi" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+g++ -x c++ -O3 --no-warnings -DDOUBLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the CPU, double precision, with MAXQ 7 -> mg_cpu_double_q7/bin/mg_g
+# MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
+# for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
+# Run:  bash build.sh   (on the login node; takes about a minute)
+
+# the glob directory and this folder
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+HERE=$G/mg_cpu_double_q7
+
+# load the compilers and MPI (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# keep a copy of struct.h, then set MAXQ to 7 for this build only
+cp $G/mg_g/struct.h $HERE/struct.h.saved
+sed -i 's/#define MAXQ 12/#define MAXQ 7/' $G/mg_g/struct.h
+grep 'define MAXQ' $G/mg_g/struct.h
+
+# remove old compiled pieces: make does not notice that struct.h changed, so everything must be recompiled
+rm -f $G/src/linux/*.o
+
+# build with Sam's makemg; "mpi" = CPU version, which it puts in mg_g/bin/mg_g
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g $HERE/bin/mg_g
+
+# put struct.h back (MAXQ 12) and remove the MAXQ 7 compiled pieces, so later builds start clean
+cp $HERE/struct.h.saved $G/mg_g/struct.h
+rm $HERE/struct.h.saved
+rm -f $G/src/linux/*.o
+grep 'define MAXQ' $G/mg_g/struct.h
+
+ls -l $HERE/bin/mg_g
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_indep         # name shown in squeue
+#SBATCH --partition=nodes           # the standard CPU nodes (168 cores each)
+#SBATCH --nodes=1                   # one node
+#SBATCH --ntasks-per-node=168       # allow up to 168 processes on it
+#SBATCH --exclusive                 # no other jobs on the node, so timings are clean
+#SBATCH --mem=0                     # all of the node's memory
+#SBATCH --time=01:00:00             # time limit
+#SBATCH --output=indep_%j.log       # log file; %j is replaced by the job number
+
+# Memory bandwidth test: N separate 1-core runs of the 100^3 Sod case at the same time.
+# If each run gets slower as N grows, they are sharing the memory bandwidth.
+# Run from glob/speed_tests/mg_cpu_double_q7:  sbatch independent.sbatch
+
+# start from a clean set of modules, then load the MPI that mg_g was built with
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# full path of the mg_g binary (made by build.sh)
+BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_cpu_double_q7/bin/mg_g
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_${SLURM_JOB_ID}_ind
+mkdir $RUN
+cd $RUN
+
+# copy in the 100^3 Sod input file
+cp /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3.dat .
+
+# write the commands mg_g reads: load the case, march 3 (settle), march 20 (timed), quit
+printf '$read sod3\nmarch 3\nmarch 20\nq\n' > s100.in
+
+# loop over the number of jobs to run at once
+for N in 1 2 4 8 16 32 64 168
+do
+  # say in the log what is running
+  echo "$N jobs at once"
+
+  # start N jobs in the background (&), job j fixed to core j by taskset;
+  # --bind-to none stops Open MPI putting them all on core 0;
+  # "--mca pml ob1 --mca btl self,sm" keeps Open MPI off the Omni-Path network library,
+  # which crashed in a test (24 Nov) and has only a few slots per node for separate jobs
+  for ((j = 0; j < N; j++))
+  do
+    mpirun --mca pml ob1 --mca btl self,sm --bind-to none -np 1 taskset -c $j $BIN < s100.in > ind${N}_$j.out &
+  done
+
+  # wait until all N jobs have finished before starting the next N
+  wait
+done
+
+# collect the results into speeds.txt and show them in the log:
+# the last "wall clock speed" in each file is the timed march (cell updates per second)
+for f in ind*.out
+do
+  # (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+  echo "$f  $(grep -a 'wall clock speed' $f | tail -1)"
+done > speeds.txt
+cat speeds.txt
+```
+
+### A5. CPU, one core, $400^3$, MAXQ 12
+
+Job(s) 9627465. Script `speed_tests/mg_cpu_double/one_core_400.sbatch`.
+
+**Input file(s)**
+
+`speed_tests/mg_cpu_double/sod3c.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test: 3D spherical Sod problem as sod3b.dat but 400^3, one level,
+! no gravity, not well balanced
+START " "
+   LEVELS 1
+   XYZ 3
+      X 400 0.0 2.0 SYMMETRIC-FREE
+      Y 400 0.0 2.0 SYMMETRIC-FREE
+      Z 400 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_cpu_double/bin/mg_g`** (MAXQ 12, `makemg mpi`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
+# makemg runs "make mpi" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+g++ -x c++ -O3 --no-warnings -DDOUBLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the CPU, double precision -> mg_cpu_double/bin/mg_g
+# Run:  bash build.sh   (on the login node; takes about a minute)
+
+# stop at the first error
+set -e
+
+# the glob directory
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+
+# load the compilers and MPI (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# build with Sam's makemg; "mpi" = CPU version, which it puts in mg_g/bin/mg_g
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g $G/mg_cpu_double/bin/mg_g
+ls -l $G/mg_cpu_double/bin/mg_g
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_1core400      # name shown in squeue
+#SBATCH --partition=nodes           # the standard CPU nodes (168 cores each)
+#SBATCH --nodes=1                   # one node
+#SBATCH --ntasks=1                  # one MPI process
+#SBATCH --exclusive                 # no other jobs on the node, so the one core has the memory to itself
+#SBATCH --mem=0                     # all of the node's memory (400^3 needs about 110 GB on one process)
+#SBATCH --time=02:00:00             # time limit (expected about 25 min)
+#SBATCH --output=one_core_400_%j.log  # log file; %j is replaced by the job number
+
+# CPU test, DOUBLE precision: 3D Sod on a uniform 400^3 grid on ONE core.
+# Run from glob/speed_tests/mg_cpu_double:  sbatch one_core_400.sbatch
+# Same steps as cpu_scaling.sbatch: march 3 (settle), march 20 (timed);
+# the speed is the last "wall clock speed" line (cell updates per second).
+
+# start from a clean set of modules, then load the MPI that mg_g was built with
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# full path of the mg_g binary (made by build.sh)
+BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_cpu_double/bin/mg_g
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+mkdir $RUN
+cd $RUN
+
+# copy in the 400^3 Sod input file (kept in this folder)
+cp ../sod3c.dat .
+
+# record which node the job ran on and its CPU
+hostname > machine.txt
+lscpu >> machine.txt
+
+# write the commands mg_g reads: load the case, no repartitioning, march 3, march 20, quit
+printf '$read sod3c\nnorepart\nmarch 3\nmarch 20\nq\n' > s400.in
+
+# run on one process, fixed to one core
+# (shared-memory MPI settings as in cpu_scaling.sbatch)
+mpirun --mca pml ob1 --mca btl self,sm --bind-to core -np 1 $BIN < s400.in > s400_np1.out
+
+# put the speed of the timed march into speeds.txt and show it in the log
+# (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+echo "s400_np1.out  $(grep -a 'wall clock speed' s400_np1.out | tail -1)" > speeds.txt
+cat speeds.txt
+```
+
+### A6. One GPU, double, MAXQ 12, $100^3$ and $200^3$
+
+Job(s) 9624225. Script `speed_tests/mg_gpu_double/gpu_speed.sbatch`.
+
+**Input file(s)**
+
+`mg_g/test_glob/sod3.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (22 Nov): 3D spherical Sod problem as mg_gas circlexyz.dat (100^3, one level),
+! no gravity, not well balanced; MAXQ 7 (mg_glob nq = 5 + iqte + iqs)
+START " "
+   LEVELS 1
+   XYZ 3
+      X 100 0.0 2.0 SYMMETRIC-FREE
+      Y 100 0.0 2.0 SYMMETRIC-FREE
+      Z 100 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+`mg_g/test_glob/sod3b.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (22 Nov): 3D spherical Sod problem as mg_gas circlexyz.dat (200^3, one level),
+! no gravity, not well balanced; MAXQ 7 (mg_glob nq = 5 + iqte + iqs)
+START " "
+   LEVELS 1
+   XYZ 3
+      X 200 0.0 2.0 SYMMETRIC-FREE
+      Y 200 0.0 2.0 SYMMETRIC-FREE
+      Z 200 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_gpu_double/bin/mg_g_gpu`** (MAXQ 12, `makemg gpu`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpu'
+# makemg runs "make gpu" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+/opt/apps/pkg/compilers/cuda/12.6.2/bin/nvcc -x cu -O3 -arch=sm_89 --extended-lambda -fmad=false -w -DDOUBLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the GPU, double precision on the card -> mg_gpu_double/bin/mg_g_gpu
+# Run:  bash build.sh   (on the login node; no GPU needed to build)
+
+# stop at the first error
+set -e
+
+# the glob directory
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+
+# load the compilers, MPI and CUDA (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# build with Sam's makemg; "gpu" = GPU version in double, which it puts in mg_g/bin/mg_g_gpu
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg gpu'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g_gpu $G/mg_gpu_double/bin/mg_g_gpu
+ls -l $G/mg_gpu_double/bin/mg_g_gpu
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_gpu_d         # name shown in squeue
+#SBATCH --partition=gpu             # the GPU nodes (3 x NVIDIA L40S each)
+#SBATCH --gres=gpu:1                # ask for one of the node's GPUs
+#SBATCH --nodes=1                   # one node
+#SBATCH --ntasks=1                  # one MPI process (the GPU code runs as one process)
+#SBATCH --cpus-per-task=4           # a few CPU cores for the host side
+#SBATCH --mem=128G                  # host memory: the host holds a copy of the whole grid
+#SBATCH --time=01:00:00             # time limit
+#SBATCH --output=gpu_%j.log         # log file; %j is replaced by the job number
+
+# GPU speed test, DOUBLE precision on the card: 3D Sod on a uniform 100^3 and 200^3 grid, one L40S.
+# Run from glob/speed_tests/mg_gpu_double:  sbatch gpu_speed.sbatch
+#
+# Each march copies the grid to the card and back, which is a fixed cost, so two marches
+# are timed and subtracted (global.tex, "Timing"):
+#   per step speed = 100 x cells / (time of march 110 - time of march 10)
+# with cells = 1e6 for 100^3 and 8e6 for 200^3.  The times are the "that took" lines.
+
+# start from a clean set of modules, then load MPI and CUDA
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+module load cuda/12.6.2
+
+# full path of the binary (made by build.sh)
+BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_double/bin/mg_g_gpu
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+mkdir $RUN
+cd $RUN
+
+# copy in the two Sod input files (100^3 and 200^3)
+cp /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3.dat /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3b.dat .
+
+# record which node and which card the job ran on
+hostname > machine.txt
+nvidia-smi >> machine.txt
+
+# loop over the two grid sizes: sod3 (100^3) and sod3b (200^3)
+for dat in sod3 sod3b
+do
+  # say in the log what is running
+  echo "$dat"
+
+  # write the commands mg_g reads: load the case, switch on the GPU,
+  # march 3 steps (settle), then 10 and 110 steps (the two timed marches), then quit
+  printf '$read %s\ngpu\nmarch 3\nmarch 10\nmarch 110\nq\n' $dat > $dat.in
+
+  # run one process; --bind-to none lets it use the cores Slurm gave the job
+  mpirun --bind-to none -np 1 $BIN < $dat.in > $dat.out
+done
+
+# collect the speed and time lines of every run into speeds.txt and show them in the log
+for f in sod3.out sod3b.out
+do
+  # a header line with the file name
+  echo "== $f"
+  # the speed and elapsed time of each of the three marches (3, 10, 110 steps)
+  # (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+  grep -a -E 'wall clock speed|that took' $f
+done > speeds.txt
+cat speeds.txt
+```
+
+### A7. One GPU, single, MAXQ 12, $100^3$ and $200^3$
+
+Job(s) 9624226. Script `speed_tests/mg_gpu_single/gpu_speed.sbatch`.
+
+**Input file(s)**
+
+`mg_g/test_glob/sod3.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (22 Nov): 3D spherical Sod problem as mg_gas circlexyz.dat (100^3, one level),
+! no gravity, not well balanced; MAXQ 7 (mg_glob nq = 5 + iqte + iqs)
+START " "
+   LEVELS 1
+   XYZ 3
+      X 100 0.0 2.0 SYMMETRIC-FREE
+      Y 100 0.0 2.0 SYMMETRIC-FREE
+      Z 100 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+`mg_g/test_glob/sod3b.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (22 Nov): 3D spherical Sod problem as mg_gas circlexyz.dat (200^3, one level),
+! no gravity, not well balanced; MAXQ 7 (mg_glob nq = 5 + iqte + iqs)
+START " "
+   LEVELS 1
+   XYZ 3
+      X 200 0.0 2.0 SYMMETRIC-FREE
+      Y 200 0.0 2.0 SYMMETRIC-FREE
+      Z 200 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_gpu_single/bin/mg_g_gpus`** (MAXQ 12, `makemg gpus`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
+# makemg runs "make gpus" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+/opt/apps/pkg/compilers/cuda/12.6.2/bin/nvcc -x cu -O3 -arch=sm_89 --extended-lambda -fmad=false -w -DDOUBLE -DGPUSINGLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the GPU, single precision on the card -> mg_gpu_single/bin/mg_g_gpus
+# (only the card works in single; the rest of the program is still double)
+# Run:  bash build.sh   (on the login node; no GPU needed to build)
+
+# stop at the first error
+set -e
+
+# the glob directory
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+
+# load the compilers, MPI and CUDA (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# build with Sam's makemg; "gpus" = GPU version in single, which it puts in mg_g/bin/mg_g_gpus
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g_gpus $G/mg_gpu_single/bin/mg_g_gpus
+ls -l $G/mg_gpu_single/bin/mg_g_gpus
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_gpu_s         # name shown in squeue
+#SBATCH --partition=gpu             # the GPU nodes (3 x NVIDIA L40S each)
+#SBATCH --gres=gpu:1                # ask for one of the node's GPUs
+#SBATCH --nodes=1                   # one node
+#SBATCH --ntasks=1                  # one MPI process (the GPU code runs as one process)
+#SBATCH --cpus-per-task=4           # a few CPU cores for the host side
+#SBATCH --mem=128G                  # host memory: the host holds a copy of the whole grid
+#SBATCH --time=01:00:00             # time limit
+#SBATCH --output=gpu_%j.log         # log file; %j is replaced by the job number
+
+# GPU speed test, SINGLE precision on the card: 3D Sod on a uniform 100^3 and 200^3 grid, one L40S.
+# Run from glob/speed_tests/mg_gpu_single:  sbatch gpu_speed.sbatch
+#
+# Each march copies the grid to the card and back, which is a fixed cost, so two marches
+# are timed and subtracted (global.tex, "Timing"):
+#   per step speed = 100 x cells / (time of march 110 - time of march 10)
+# with cells = 1e6 for 100^3 and 8e6 for 200^3.  The times are the "that took" lines.
+
+# start from a clean set of modules, then load MPI and CUDA
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+module load cuda/12.6.2
+
+# full path of the binary (made by build.sh)
+BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_single/bin/mg_g_gpus
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+mkdir $RUN
+cd $RUN
+
+# copy in the two Sod input files (100^3 and 200^3)
+cp /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3.dat /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3b.dat .
+
+# record which node and which card the job ran on
+hostname > machine.txt
+nvidia-smi >> machine.txt
+
+# loop over the two grid sizes: sod3 (100^3) and sod3b (200^3)
+for dat in sod3 sod3b
+do
+  # say in the log what is running
+  echo "$dat"
+
+  # write the commands mg_g reads: load the case, switch on the GPU,
+  # march 3 steps (settle), then 10 and 110 steps (the two timed marches), then quit
+  printf '$read %s\ngpu\nmarch 3\nmarch 10\nmarch 110\nq\n' $dat > $dat.in
+
+  # run one process; --bind-to none lets it use the cores Slurm gave the job
+  mpirun --bind-to none -np 1 $BIN < $dat.in > $dat.out
+done
+
+# collect the speed and time lines of every run into speeds.txt and show them in the log
+for f in sod3.out sod3b.out
+do
+  # a header line with the file name
+  echo "== $f"
+  # the speed and elapsed time of each of the three marches (3, 10, 110 steps)
+  # (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+  grep -a -E 'wall clock speed|that took' $f
+done > speeds.txt
+cat speeds.txt
+```
+
+### A8. One GPU, double, MAXQ 7, $100^3$ and $200^3$
+
+Job(s) 9624290. Script `speed_tests/mg_gpu_double_q7/gpu_speed.sbatch`.
+
+**Input file(s)**
+
+`mg_g/test_glob/sod3.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (22 Nov): 3D spherical Sod problem as mg_gas circlexyz.dat (100^3, one level),
+! no gravity, not well balanced; MAXQ 7 (mg_glob nq = 5 + iqte + iqs)
+START " "
+   LEVELS 1
+   XYZ 3
+      X 100 0.0 2.0 SYMMETRIC-FREE
+      Y 100 0.0 2.0 SYMMETRIC-FREE
+      Z 100 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+`mg_g/test_glob/sod3b.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (22 Nov): 3D spherical Sod problem as mg_gas circlexyz.dat (200^3, one level),
+! no gravity, not well balanced; MAXQ 7 (mg_glob nq = 5 + iqte + iqs)
+START " "
+   LEVELS 1
+   XYZ 3
+      X 200 0.0 2.0 SYMMETRIC-FREE
+      Y 200 0.0 2.0 SYMMETRIC-FREE
+      Z 200 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_gpu_double_q7/bin/mg_g_gpu`** (MAXQ 7, `makemg gpu`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpu'
+# makemg runs "make gpu" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+/opt/apps/pkg/compilers/cuda/12.6.2/bin/nvcc -x cu -O3 -arch=sm_89 --extended-lambda -fmad=false -w -DDOUBLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the GPU, double precision on the card, with MAXQ 7 -> mg_gpu_double_q7/bin/mg_g_gpu
+# MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
+# for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
+# Run:  bash build.sh   (on the login node; no GPU needed to build)
+
+# the glob directory and this folder
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+HERE=$G/mg_gpu_double_q7
+
+# load the compilers and MPI (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# keep a copy of struct.h, then set MAXQ to 7 for this build only
+cp $G/mg_g/struct.h $HERE/struct.h.saved
+sed -i 's/#define MAXQ 12/#define MAXQ 7/' $G/mg_g/struct.h
+grep 'define MAXQ' $G/mg_g/struct.h
+
+# remove old compiled pieces: make does not notice that struct.h changed, so everything must be recompiled
+rm -f $G/src/linux/*.o
+
+# build with Sam's makemg; "gpu" = GPU version in double, which it puts in mg_g/bin/mg_g_gpu
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg gpu'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g_gpu $HERE/bin/mg_g_gpu
+
+# put struct.h back (MAXQ 12) and remove the MAXQ 7 compiled pieces, so later builds start clean
+cp $HERE/struct.h.saved $G/mg_g/struct.h
+rm $HERE/struct.h.saved
+rm -f $G/src/linux/*.o
+grep 'define MAXQ' $G/mg_g/struct.h
+
+ls -l $HERE/bin/mg_g_gpu
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_gpu_d         # name shown in squeue
+#SBATCH --partition=gpu             # the GPU nodes (3 x NVIDIA L40S each)
+#SBATCH --gres=gpu:1                # ask for one of the node's GPUs
+#SBATCH --nodes=1                   # one node
+#SBATCH --ntasks=1                  # one MPI process (the GPU code runs as one process)
+#SBATCH --cpus-per-task=4           # a few CPU cores for the host side
+#SBATCH --mem=128G                  # host memory: the host holds a copy of the whole grid
+#SBATCH --time=01:00:00             # time limit
+#SBATCH --output=gpu_%j.log         # log file; %j is replaced by the job number
+
+# GPU speed test, DOUBLE precision on the card: 3D Sod on a uniform 100^3 and 200^3 grid, one L40S.
+# Run from glob/speed_tests/mg_gpu_double_q7:  sbatch gpu_speed.sbatch
+#
+# Each march copies the grid to the card and back, which is a fixed cost, so two marches
+# are timed and subtracted (global.tex, "Timing"):
+#   per step speed = 100 x cells / (time of march 110 - time of march 10)
+# with cells = 1e6 for 100^3 and 8e6 for 200^3.  The times are the "that took" lines.
+
+# start from a clean set of modules, then load MPI and CUDA
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+module load cuda/12.6.2
+
+# full path of the binary (made by build.sh)
+BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_double_q7/bin/mg_g_gpu
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+mkdir $RUN
+cd $RUN
+
+# copy in the two Sod input files (100^3 and 200^3)
+cp /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3.dat /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3b.dat .
+
+# record which node and which card the job ran on
+hostname > machine.txt
+nvidia-smi >> machine.txt
+
+# loop over the two grid sizes: sod3 (100^3) and sod3b (200^3)
+for dat in sod3 sod3b
+do
+  # say in the log what is running
+  echo "$dat"
+
+  # write the commands mg_g reads: load the case, switch on the GPU,
+  # march 3 steps (settle), then 10 and 110 steps (the two timed marches), then quit
+  printf '$read %s\ngpu\nmarch 3\nmarch 10\nmarch 110\nq\n' $dat > $dat.in
+
+  # run one process; --bind-to none lets it use the cores Slurm gave the job
+  mpirun --bind-to none -np 1 $BIN < $dat.in > $dat.out
+done
+
+# collect the speed and time lines of every run into speeds.txt and show them in the log
+for f in sod3.out sod3b.out
+do
+  # a header line with the file name
+  echo "== $f"
+  # the speed and elapsed time of each of the three marches (3, 10, 110 steps)
+  # (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+  grep -a -E 'wall clock speed|that took' $f
+done > speeds.txt
+cat speeds.txt
+```
+
+### A9. One GPU, single, MAXQ 7, $100^3$ and $200^3$
+
+Job(s) 9624291. Script `speed_tests/mg_gpu_single_q7/gpu_speed.sbatch`.
+
+**Input file(s)**
+
+`mg_g/test_glob/sod3.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (22 Nov): 3D spherical Sod problem as mg_gas circlexyz.dat (100^3, one level),
+! no gravity, not well balanced; MAXQ 7 (mg_glob nq = 5 + iqte + iqs)
+START " "
+   LEVELS 1
+   XYZ 3
+      X 100 0.0 2.0 SYMMETRIC-FREE
+      Y 100 0.0 2.0 SYMMETRIC-FREE
+      Z 100 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+`mg_g/test_glob/sod3b.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (22 Nov): 3D spherical Sod problem as mg_gas circlexyz.dat (200^3, one level),
+! no gravity, not well balanced; MAXQ 7 (mg_glob nq = 5 + iqte + iqs)
+START " "
+   LEVELS 1
+   XYZ 3
+      X 200 0.0 2.0 SYMMETRIC-FREE
+      Y 200 0.0 2.0 SYMMETRIC-FREE
+      Z 200 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_gpu_single_q7/bin/mg_g_gpus`** (MAXQ 7, `makemg gpus`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
+# makemg runs "make gpus" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+/opt/apps/pkg/compilers/cuda/12.6.2/bin/nvcc -x cu -O3 -arch=sm_89 --extended-lambda -fmad=false -w -DDOUBLE -DGPUSINGLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the GPU, single precision on the card, with MAXQ 7 -> mg_gpu_single_q7/bin/mg_g_gpus
+# MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
+# for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
+# Run:  bash build.sh   (on the login node; no GPU needed to build)
+
+# the glob directory and this folder
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+HERE=$G/mg_gpu_single_q7
+
+# load the compilers and MPI (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# keep a copy of struct.h, then set MAXQ to 7 for this build only
+cp $G/mg_g/struct.h $HERE/struct.h.saved
+sed -i 's/#define MAXQ 12/#define MAXQ 7/' $G/mg_g/struct.h
+grep 'define MAXQ' $G/mg_g/struct.h
+
+# remove old compiled pieces: make does not notice that struct.h changed, so everything must be recompiled
+rm -f $G/src/linux/*.o
+
+# build with Sam's makemg; "gpus" = GPU version in single, which it puts in mg_g/bin/mg_g_gpus
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g_gpus $HERE/bin/mg_g_gpus
+
+# put struct.h back (MAXQ 12) and remove the MAXQ 7 compiled pieces, so later builds start clean
+cp $HERE/struct.h.saved $G/mg_g/struct.h
+rm $HERE/struct.h.saved
+rm -f $G/src/linux/*.o
+grep 'define MAXQ' $G/mg_g/struct.h
+
+ls -l $HERE/bin/mg_g_gpus
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_gpu_s         # name shown in squeue
+#SBATCH --partition=gpu             # the GPU nodes (3 x NVIDIA L40S each)
+#SBATCH --gres=gpu:1                # ask for one of the node's GPUs
+#SBATCH --nodes=1                   # one node
+#SBATCH --ntasks=1                  # one MPI process (the GPU code runs as one process)
+#SBATCH --cpus-per-task=4           # a few CPU cores for the host side
+#SBATCH --mem=128G                  # host memory: the host holds a copy of the whole grid
+#SBATCH --time=01:00:00             # time limit
+#SBATCH --output=gpu_%j.log         # log file; %j is replaced by the job number
+
+# GPU speed test, SINGLE precision on the card: 3D Sod on a uniform 100^3 and 200^3 grid, one L40S.
+# Run from glob/speed_tests/mg_gpu_single_q7:  sbatch gpu_speed.sbatch
+#
+# Each march copies the grid to the card and back, which is a fixed cost, so two marches
+# are timed and subtracted (global.tex, "Timing"):
+#   per step speed = 100 x cells / (time of march 110 - time of march 10)
+# with cells = 1e6 for 100^3 and 8e6 for 200^3.  The times are the "that took" lines.
+
+# start from a clean set of modules, then load MPI and CUDA
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+module load cuda/12.6.2
+
+# full path of the binary (made by build.sh)
+BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_single_q7/bin/mg_g_gpus
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+mkdir $RUN
+cd $RUN
+
+# copy in the two Sod input files (100^3 and 200^3)
+cp /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3.dat /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3b.dat .
+
+# record which node and which card the job ran on
+hostname > machine.txt
+nvidia-smi >> machine.txt
+
+# loop over the two grid sizes: sod3 (100^3) and sod3b (200^3)
+for dat in sod3 sod3b
+do
+  # say in the log what is running
+  echo "$dat"
+
+  # write the commands mg_g reads: load the case, switch on the GPU,
+  # march 3 steps (settle), then 10 and 110 steps (the two timed marches), then quit
+  printf '$read %s\ngpu\nmarch 3\nmarch 10\nmarch 110\nq\n' $dat > $dat.in
+
+  # run one process; --bind-to none lets it use the cores Slurm gave the job
+  mpirun --bind-to none -np 1 $BIN < $dat.in > $dat.out
+done
+
+# collect the speed and time lines of every run into speeds.txt and show them in the log
+for f in sod3.out sod3b.out
+do
+  # a header line with the file name
+  echo "== $f"
+  # the speed and elapsed time of each of the three marches (3, 10, 110 steps)
+  # (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+  grep -a -E 'wall clock speed|that took' $f
+done > speeds.txt
+cat speeds.txt
+```
+
+### A10. One GPU, double, MAXQ 12, $400^3$
+
+Job(s) 9627466. Script `speed_tests/mg_gpu_double/gpu_400.sbatch`.
+
+**Input file(s)**
+
+`speed_tests/mg_cpu_double/sod3c.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test: 3D spherical Sod problem as sod3b.dat but 400^3, one level,
+! no gravity, not well balanced
+START " "
+   LEVELS 1
+   XYZ 3
+      X 400 0.0 2.0 SYMMETRIC-FREE
+      Y 400 0.0 2.0 SYMMETRIC-FREE
+      Z 400 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_gpu_double/bin/mg_g_gpu`** (MAXQ 12, `makemg gpu`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpu'
+# makemg runs "make gpu" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+/opt/apps/pkg/compilers/cuda/12.6.2/bin/nvcc -x cu -O3 -arch=sm_89 --extended-lambda -fmad=false -w -DDOUBLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the GPU, double precision on the card -> mg_gpu_double/bin/mg_g_gpu
+# Run:  bash build.sh   (on the login node; no GPU needed to build)
+
+# stop at the first error
+set -e
+
+# the glob directory
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+
+# load the compilers, MPI and CUDA (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# build with Sam's makemg; "gpu" = GPU version in double, which it puts in mg_g/bin/mg_g_gpu
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg gpu'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g_gpu $G/mg_gpu_double/bin/mg_g_gpu
+ls -l $G/mg_gpu_double/bin/mg_g_gpu
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_gpu_d400      # name shown in squeue
+#SBATCH --partition=gpu             # the GPU nodes (3 x NVIDIA L40S each)
+#SBATCH --gres=gpu:1                # ask for one of the node's GPUs
+#SBATCH --nodes=1                   # one node
+#SBATCH --ntasks=1                  # one MPI process (the GPU code runs as one process)
+#SBATCH --cpus-per-task=1           # one CPU core for the host side
+#SBATCH --mem=200G                  # host memory: the host holds the whole 400^3 grid (about 110 GB)
+#SBATCH --time=01:00:00             # time limit
+#SBATCH --output=gpu_400_%j.log     # log file; %j is replaced by the job number
+
+# GPU speed test, DOUBLE precision on the card: 3D Sod on a uniform 400^3 grid, one L40S, one core.
+# Run from glob/speed_tests/mg_gpu_double:  sbatch gpu_400.sbatch
+#
+# Timing as in gpu_speed.sbatch:
+#   per step speed = 100 x cells / (time of march 110 - time of march 10), cells = 6.4e7.
+# On the card 400^3 needs about 340 bytes x 6.4e7 = 22 GB, so it fits in the L40S's 45 GB.
+
+# start from a clean set of modules, then load MPI and CUDA
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+module load cuda/12.6.2
+
+# full path of the binary (made by build.sh)
+BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_double/bin/mg_g_gpu
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+mkdir $RUN
+cd $RUN
+
+# copy in the 400^3 Sod input file (kept in the CPU folder)
+cp ../../mg_cpu_double/sod3c.dat .
+
+# record which node and which card the job ran on
+hostname > machine.txt
+nvidia-smi >> machine.txt
+
+# write the commands mg_g reads: load the case, switch on the GPU,
+# march 3 steps (settle), then 10 and 110 steps (the two timed marches), then quit
+printf '$read sod3c\ngpu\nmarch 3\nmarch 10\nmarch 110\nq\n' > sod3c.in
+
+# run one process, fixed to the one core Slurm gave the job
+mpirun --bind-to core -np 1 $BIN < sod3c.in > sod3c.out
+
+# collect the speed and time lines into speeds.txt and show them in the log
+# (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+grep -a -E 'GPU on|wall clock speed|that took' sod3c.out > speeds.txt
+cat speeds.txt
+```
+
+### A11. One GPU, single, MAXQ 12, $400^3$
+
+Job(s) 9627467. Script `speed_tests/mg_gpu_single/gpu_400.sbatch`.
+
+**Input file(s)**
+
+`speed_tests/mg_cpu_double/sod3c.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test: 3D spherical Sod problem as sod3b.dat but 400^3, one level,
+! no gravity, not well balanced
+START " "
+   LEVELS 1
+   XYZ 3
+      X 400 0.0 2.0 SYMMETRIC-FREE
+      Y 400 0.0 2.0 SYMMETRIC-FREE
+      Z 400 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_gpu_single/bin/mg_g_gpus`** (MAXQ 12, `makemg gpus`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
+# makemg runs "make gpus" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+/opt/apps/pkg/compilers/cuda/12.6.2/bin/nvcc -x cu -O3 -arch=sm_89 --extended-lambda -fmad=false -w -DDOUBLE -DGPUSINGLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the GPU, single precision on the card -> mg_gpu_single/bin/mg_g_gpus
+# (only the card works in single; the rest of the program is still double)
+# Run:  bash build.sh   (on the login node; no GPU needed to build)
+
+# stop at the first error
+set -e
+
+# the glob directory
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+
+# load the compilers, MPI and CUDA (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# build with Sam's makemg; "gpus" = GPU version in single, which it puts in mg_g/bin/mg_g_gpus
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g_gpus $G/mg_gpu_single/bin/mg_g_gpus
+ls -l $G/mg_gpu_single/bin/mg_g_gpus
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_gpu_s400      # name shown in squeue
+#SBATCH --partition=gpu             # the GPU nodes (3 x NVIDIA L40S each)
+#SBATCH --gres=gpu:1                # ask for one of the node's GPUs
+#SBATCH --nodes=1                   # one node
+#SBATCH --ntasks=1                  # one MPI process (the GPU code runs as one process)
+#SBATCH --cpus-per-task=1           # one CPU core for the host side
+#SBATCH --mem=200G                  # host memory: the host holds the whole 400^3 grid (about 110 GB)
+#SBATCH --time=01:00:00             # time limit
+#SBATCH --output=gpu_400_%j.log     # log file; %j is replaced by the job number
+
+# GPU speed test, SINGLE precision on the card: 3D Sod on a uniform 400^3 grid, one L40S, one core.
+# Run from glob/speed_tests/mg_gpu_single:  sbatch gpu_400.sbatch
+#
+# Timing as in gpu_speed.sbatch:
+#   per step speed = 100 x cells / (time of march 110 - time of march 10), cells = 6.4e7.
+# On the card 400^3 needs about 340 bytes x 6.4e7 = 22 GB, so it fits in the L40S's 45 GB.
+
+# start from a clean set of modules, then load MPI and CUDA
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+module load cuda/12.6.2
+
+# full path of the binary (made by build.sh)
+BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_single/bin/mg_g_gpus
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+mkdir $RUN
+cd $RUN
+
+# copy in the 400^3 Sod input file (kept in the CPU folder)
+cp ../../mg_cpu_double/sod3c.dat .
+
+# record which node and which card the job ran on
+hostname > machine.txt
+nvidia-smi >> machine.txt
+
+# write the commands mg_g reads: load the case, switch on the GPU,
+# march 3 steps (settle), then 10 and 110 steps (the two timed marches), then quit
+printf '$read sod3c\ngpu\nmarch 3\nmarch 10\nmarch 110\nq\n' > sod3c.in
+
+# run one process, fixed to the one core Slurm gave the job
+mpirun --bind-to core -np 1 $BIN < sod3c.in > sod3c.out
+
+# collect the speed and time lines into speeds.txt and show them in the log
+# (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+grep -a -E 'GPU on|wall clock speed|that took' sod3c.out > speeds.txt
+cat speeds.txt
+```
+
+### A12. 6 GPUs on 2 nodes, double, MAXQ 7, $630^3$
+
+Job(s) 9637625. Script `speed_tests/mg_gpu_double_q7/mgpu_630.sbatch`.
+
+**Input file(s)**
+
+`speed_tests/mg_gpu_single_q7/sod3f.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test: 3D spherical Sod problem as sod3b.dat but 630^3, one level,
+! no gravity, not well balanced
+START " "
+   LEVELS 1
+   XYZ 3
+      X 630 0.0 2.0 SYMMETRIC-FREE
+      Y 630 0.0 2.0 SYMMETRIC-FREE
+      Z 630 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_gpu_double_q7/bin/mg_g_gpu`** (MAXQ 7, `makemg gpu`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpu'
+# makemg runs "make gpu" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+/opt/apps/pkg/compilers/cuda/12.6.2/bin/nvcc -x cu -O3 -arch=sm_89 --extended-lambda -fmad=false -w -DDOUBLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the GPU, double precision on the card, with MAXQ 7 -> mg_gpu_double_q7/bin/mg_g_gpu
+# MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
+# for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
+# Run:  bash build.sh   (on the login node; no GPU needed to build)
+
+# the glob directory and this folder
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+HERE=$G/mg_gpu_double_q7
+
+# load the compilers and MPI (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# keep a copy of struct.h, then set MAXQ to 7 for this build only
+cp $G/mg_g/struct.h $HERE/struct.h.saved
+sed -i 's/#define MAXQ 12/#define MAXQ 7/' $G/mg_g/struct.h
+grep 'define MAXQ' $G/mg_g/struct.h
+
+# remove old compiled pieces: make does not notice that struct.h changed, so everything must be recompiled
+rm -f $G/src/linux/*.o
+
+# build with Sam's makemg; "gpu" = GPU version in double, which it puts in mg_g/bin/mg_g_gpu
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg gpu'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g_gpu $HERE/bin/mg_g_gpu
+
+# put struct.h back (MAXQ 12) and remove the MAXQ 7 compiled pieces, so later builds start clean
+cp $HERE/struct.h.saved $G/mg_g/struct.h
+rm $HERE/struct.h.saved
+rm -f $G/src/linux/*.o
+grep 'define MAXQ' $G/mg_g/struct.h
+
+ls -l $HERE/bin/mg_g_gpu
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_d7_630        # name shown in squeue
+#SBATCH --partition=gpu             # the GPU nodes (3 x NVIDIA L40S each)
+#SBATCH --nodes=2                   # two GPU nodes
+#SBATCH --ntasks-per-node=3         # one MPI process per card
+#SBATCH --cpus-per-task=1           # one CPU core per process (the work is on the cards)
+#SBATCH --gres=gpu:3                # all three cards on each node
+#SBATCH --mem=240G                  # main memory per node: 630^3 at MAXQ 7 needs about 206 GB per node
+#SBATCH --time=01:00:00             # time limit
+#SBATCH --output=mgpu_630_%j.log    # log file; %j is replaced by the job number
+
+# GPU speed test, DOUBLE precision on the cards, MAXQ 7: 3D Sod on a uniform 630^3 grid
+# (2.5e8 cells), on 6 cards (2 nodes x 3 L40S), one process and one core per card.
+# Run from glob/speed_tests/mg_gpu_double_q7:  sbatch mgpu_630.sbatch
+#
+# Each process takes a slab of the Z planes (630/6 = 105 each) on its own card.
+# Timing as in gpu_speed.sbatch:
+#   per step speed = 100 x cells / (time of march 110 - time of march 10), cells = 2.5e8.
+#
+# MPI: plain TCP between the nodes and shared memory inside a node (--mca pml ob1, btl self,sm,tcp).
+# Open MPI's default (the Omni-Path library, PSM2) crashed in set-up on 26 Nov (jobs 9628966/74).
+
+# start from a clean set of modules, then load MPI and CUDA
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+module load cuda/12.6.2
+
+# full path of the binary (made by build.sh)
+BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_double_q7/bin/mg_g_gpu
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+mkdir $RUN
+cd $RUN
+
+# copy in the 630^3 Sod input file (kept in mg_gpu_single_q7)
+cp ../../mg_gpu_single_q7/sod3f.dat .
+
+# record which nodes and cards the job ran on
+echo "nodes: $SLURM_JOB_NODELIST" > machine.txt
+srun --ntasks=$SLURM_NNODES --ntasks-per-node=1 bash -c 'hostname; nvidia-smi -L' >> machine.txt
+
+# write the commands mg_g reads: load the case, switch on the GPU,
+# march 3 steps (settle), then 10 and 110 steps (the two timed marches), then quit
+printf '$read sod3f\ngpu\nmarch 3\nmarch 10\nmarch 110\nq\n' > sod3f.in
+
+# run one process per card, each fixed to its own core
+mpirun --mca pml ob1 --mca btl self,sm,tcp --bind-to core -np $SLURM_NTASKS $BIN < sod3f.in > sod3f.out 2>&1
+
+# collect the GPU, speed and time lines into speeds.txt and show them in the log
+# (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+grep -a -E 'GPU on|processes|wall clock speed|that took|Error' sod3f.out > speeds.txt
+cat speeds.txt
+```
+
+### A13. 6 GPUs on 2 nodes, single, MAXQ 7, $630^3$
+
+Job(s) 9637624. Script `speed_tests/mg_gpu_single_q7/mgpu_630.sbatch`.
+
+**Input file(s)**
+
+`speed_tests/mg_gpu_single_q7/sod3f.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test: 3D spherical Sod problem as sod3b.dat but 630^3, one level,
+! no gravity, not well balanced
+START " "
+   LEVELS 1
+   XYZ 3
+      X 630 0.0 2.0 SYMMETRIC-FREE
+      Y 630 0.0 2.0 SYMMETRIC-FREE
+      Z 630 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_gpu_single_q7/bin/mg_g_gpus`** (MAXQ 7, `makemg gpus`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
+# makemg runs "make gpus" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+/opt/apps/pkg/compilers/cuda/12.6.2/bin/nvcc -x cu -O3 -arch=sm_89 --extended-lambda -fmad=false -w -DDOUBLE -DGPUSINGLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the GPU, single precision on the card, with MAXQ 7 -> mg_gpu_single_q7/bin/mg_g_gpus
+# MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
+# for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
+# Run:  bash build.sh   (on the login node; no GPU needed to build)
+
+# the glob directory and this folder
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+HERE=$G/mg_gpu_single_q7
+
+# load the compilers and MPI (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# keep a copy of struct.h, then set MAXQ to 7 for this build only
+cp $G/mg_g/struct.h $HERE/struct.h.saved
+sed -i 's/#define MAXQ 12/#define MAXQ 7/' $G/mg_g/struct.h
+grep 'define MAXQ' $G/mg_g/struct.h
+
+# remove old compiled pieces: make does not notice that struct.h changed, so everything must be recompiled
+rm -f $G/src/linux/*.o
+
+# build with Sam's makemg; "gpus" = GPU version in single, which it puts in mg_g/bin/mg_g_gpus
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g_gpus $HERE/bin/mg_g_gpus
+
+# put struct.h back (MAXQ 12) and remove the MAXQ 7 compiled pieces, so later builds start clean
+cp $HERE/struct.h.saved $G/mg_g/struct.h
+rm $HERE/struct.h.saved
+rm -f $G/src/linux/*.o
+grep 'define MAXQ' $G/mg_g/struct.h
+
+ls -l $HERE/bin/mg_g_gpus
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_s7_630        # name shown in squeue
+#SBATCH --partition=gpu             # the GPU nodes (3 x NVIDIA L40S each)
+#SBATCH --nodes=2                   # two GPU nodes
+#SBATCH --ntasks-per-node=3         # one MPI process per card
+#SBATCH --cpus-per-task=1           # one CPU core per process (the work is on the cards)
+#SBATCH --gres=gpu:3                # all three cards on each node
+#SBATCH --mem=240G                  # main memory per node: 630^3 at MAXQ 7 needs about 206 GB per node
+#SBATCH --time=01:00:00             # time limit
+#SBATCH --output=mgpu_630_%j.log    # log file; %j is replaced by the job number
+
+# GPU speed test, SINGLE precision on the cards, MAXQ 7: 3D Sod on a uniform 630^3 grid
+# (2.5e8 cells), on 6 cards (2 nodes x 3 L40S), one process and one core per card.
+# Run from glob/speed_tests/mg_gpu_single_q7:  sbatch mgpu_630.sbatch
+#
+# Each process takes a slab of the Z planes (630/6 = 105 each) on its own card.
+# Timing as in gpu_speed.sbatch:
+#   per step speed = 100 x cells / (time of march 110 - time of march 10), cells = 2.5e8.
+#
+# MPI: plain TCP between the nodes and shared memory inside a node (--mca pml ob1, btl self,sm,tcp).
+# Open MPI's default (the Omni-Path library, PSM2) crashed in set-up on 26 Nov (jobs 9628966/74).
+
+# start from a clean set of modules, then load MPI and CUDA
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+module load cuda/12.6.2
+
+# full path of the binary (made by build.sh)
+BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_single_q7/bin/mg_g_gpus
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+mkdir $RUN
+cd $RUN
+
+# copy in the 630^3 Sod input file (kept in mg_gpu_single_q7)
+cp ../../mg_gpu_single_q7/sod3f.dat .
+
+# record which nodes and cards the job ran on
+echo "nodes: $SLURM_JOB_NODELIST" > machine.txt
+srun --ntasks=$SLURM_NNODES --ntasks-per-node=1 bash -c 'hostname; nvidia-smi -L' >> machine.txt
+
+# write the commands mg_g reads: load the case, switch on the GPU,
+# march 3 steps (settle), then 10 and 110 steps (the two timed marches), then quit
+printf '$read sod3f\ngpu\nmarch 3\nmarch 10\nmarch 110\nq\n' > sod3f.in
+
+# run one process per card, each fixed to its own core
+mpirun --mca pml ob1 --mca btl self,sm,tcp --bind-to core -np $SLURM_NTASKS $BIN < sod3f.in > sod3f.out 2>&1
+
+# collect the GPU, speed and time lines into speeds.txt and show them in the log
+# (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+grep -a -E 'GPU on|processes|wall clock speed|that took|Error' sod3f.out > speeds.txt
+cat speeds.txt
+```
+
+### A14. 2 GPUs on 2 nodes, single, MAXQ 7, $630^3$
+
+Job(s) 9657388. Script `speed_tests/mg_gpu_single_q7/mgpu2_630.sbatch`.
+
+**Input file(s)**
+
+`speed_tests/mg_gpu_single_q7/sod3f.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test: 3D spherical Sod problem as sod3b.dat but 630^3, one level,
+! no gravity, not well balanced
+START " "
+   LEVELS 1
+   XYZ 3
+      X 630 0.0 2.0 SYMMETRIC-FREE
+      Y 630 0.0 2.0 SYMMETRIC-FREE
+      Z 630 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 0
+   CASE CIRCLE
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_gpu_single_q7/bin/mg_g_gpus`** (MAXQ 7, `makemg gpus`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
+# makemg runs "make gpus" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+/opt/apps/pkg/compilers/cuda/12.6.2/bin/nvcc -x cu -O3 -arch=sm_89 --extended-lambda -fmad=false -w -DDOUBLE -DGPUSINGLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the GPU, single precision on the card, with MAXQ 7 -> mg_gpu_single_q7/bin/mg_g_gpus
+# MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
+# for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
+# Run:  bash build.sh   (on the login node; no GPU needed to build)
+
+# the glob directory and this folder
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+HERE=$G/mg_gpu_single_q7
+
+# load the compilers and MPI (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# keep a copy of struct.h, then set MAXQ to 7 for this build only
+cp $G/mg_g/struct.h $HERE/struct.h.saved
+sed -i 's/#define MAXQ 12/#define MAXQ 7/' $G/mg_g/struct.h
+grep 'define MAXQ' $G/mg_g/struct.h
+
+# remove old compiled pieces: make does not notice that struct.h changed, so everything must be recompiled
+rm -f $G/src/linux/*.o
+
+# build with Sam's makemg; "gpus" = GPU version in single, which it puts in mg_g/bin/mg_g_gpus
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g_gpus $HERE/bin/mg_g_gpus
+
+# put struct.h back (MAXQ 12) and remove the MAXQ 7 compiled pieces, so later builds start clean
+cp $HERE/struct.h.saved $G/mg_g/struct.h
+rm $HERE/struct.h.saved
+rm -f $G/src/linux/*.o
+grep 'define MAXQ' $G/mg_g/struct.h
+
+ls -l $HERE/bin/mg_g_gpus
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_s7_630c2       # name shown in squeue
+#SBATCH --partition=gpu             # the GPU nodes (3 x NVIDIA L40S each)
+#SBATCH --nodes=2                   # two GPU nodes
+#SBATCH --ntasks-per-node=1         # one MPI process per node (one card each)
+#SBATCH --cpus-per-task=1           # one CPU core per process (the work is on the cards)
+#SBATCH --gres=gpu:1                # one card on each node
+#SBATCH --mem=240G                  # main memory per node: 630^3 at MAXQ 7 needs about 206 GB per node
+#SBATCH --time=01:00:00             # time limit
+#SBATCH --output=mgpu2_630_%j.log   # log file; %j is replaced by the job number
+
+# GPU speed test, SINGLE precision on the cards, MAXQ 7: 3D Sod on a uniform 630^3 grid
+# (2.5e8 cells), on 2 cards (2 nodes x 1 L40S), one process and one core per card.
+# Run from glob/speed_tests/mg_gpu_single_q7:  sbatch mgpu2_630.sbatch
+#
+# Each process takes a slab of the Z planes (630/2 = 315 each) on its own card.
+# Timing as in gpu_speed.sbatch:
+#   per step speed = 100 x cells / (time of march 110 - time of march 10), cells = 2.5e8.
+#
+# MPI: plain TCP between the nodes and shared memory inside a node (--mca pml ob1, btl self,sm,tcp).
+# Open MPI's default (the Omni-Path library, PSM2) crashed in set-up on 26 Nov (jobs 9628966/74).
+
+# start from a clean set of modules, then load MPI and CUDA
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+module load cuda/12.6.2
+
+# full path of the binary (made by build.sh)
+BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_single_q7/bin/mg_g_gpus
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+mkdir $RUN
+cd $RUN
+
+# copy in the 630^3 Sod input file (kept in mg_gpu_single_q7)
+cp ../../mg_gpu_single_q7/sod3f.dat .
+
+# record which nodes and cards the job ran on
+echo "nodes: $SLURM_JOB_NODELIST" > machine.txt
+srun --ntasks=$SLURM_NNODES --ntasks-per-node=1 bash -c 'hostname; nvidia-smi -L' >> machine.txt
+
+# write the commands mg_g reads: load the case, switch on the GPU,
+# march 3 steps (settle), then 10 and 110 steps (the two timed marches), then quit
+printf '$read sod3f\ngpu\nmarch 3\nmarch 10\nmarch 110\nq\n' > sod3f.in
+
+# run one process per card, each fixed to its own core
+mpirun --mca pml ob1 --mca btl self,sm,tcp --bind-to core -np $SLURM_NTASKS $BIN < sod3f.in > sod3f.out 2>&1
+
+# collect the GPU, speed and time lines into speeds.txt and show them in the log
+# (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+grep -a -E 'GPU on|processes|wall clock speed|that took|Error' sod3f.out > speeds.txt
+cat speeds.txt
+```
+
+### A15. CPU, Sod + 50 scalars, MAXQ 64
+
+Job(s) 9659058. Script `speed_tests/mg_cpu_double_q64/s50_200.sbatch`.
+
+**Input file(s)**
+
+`speed_tests/mg_cpu_double_q64/sod3s50.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (29 Nov): 3D spherical Sod (as sod3.dat), 200^3, one level,
+! carrying 50 advected scalars (CASE SCALAR)
+! no gravity, not well balanced; nq = 57, needs MAXQ 64
+START " "
+   LEVELS 1
+   XYZ 3
+      X 200 0.0 2.0 SYMMETRIC-FREE
+      Y 200 0.0 2.0 SYMMETRIC-FREE
+      Z 200 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 50 ADVECT 50
+   CASE SCALAR
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_cpu_double_q64/bin/mg_g`** (MAXQ 64, `makemg mpi`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 64 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
+# makemg runs "make mpi" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+g++ -x c++ -O3 --no-warnings -DDOUBLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the CPU, double precision, with MAXQ 64 -> mg_cpu_double_q64/bin/mg_g
+# MAXQ (in mg_g/struct.h) is how many values each cell can hold (on the GPU too: GQ = MAXQ). 64 is
+# for runs with many scalars (e.g. Sod + 50 scalars needs 57); the normal tree has 12.
+# Run:  bash build.sh   (on the login node; takes about a minute)
+
+# the glob directory and this folder
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+HERE=$G/mg_cpu_double_q64
+
+# load the compilers and MPI (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# keep a copy of struct.h, then set MAXQ to 64 for this build only
+cp $G/mg_g/struct.h $HERE/struct.h.saved
+sed -i 's/#define MAXQ 12/#define MAXQ 64/' $G/mg_g/struct.h
+grep 'define MAXQ' $G/mg_g/struct.h
+
+# remove old compiled pieces: make does not notice that struct.h changed, so everything must be recompiled
+rm -f $G/src/linux/*.o
+
+# build with Sam's makemg; "mpi" = CPU version, which it puts in mg_g/bin/mg_g
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g $HERE/bin/mg_g
+
+# put struct.h back (MAXQ 12) and remove the MAXQ 7 compiled pieces, so later builds start clean
+cp $HERE/struct.h.saved $G/mg_g/struct.h
+rm $HERE/struct.h.saved
+rm -f $G/src/linux/*.o
+grep 'define MAXQ' $G/mg_g/struct.h
+
+ls -l $HERE/bin/mg_g
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_c64_s50       # name shown in squeue
+#SBATCH --partition=nodes           # the standard CPU nodes (168 cores each)
+#SBATCH --nodes=1                   # one node
+#SBATCH --ntasks-per-node=168       # the whole node is booked; each run below uses only some cores
+#SBATCH --exclusive                 # no other jobs on the node, so timings are clean
+#SBATCH --mem=0                     # all of the node's memory (about 40 GB needed per run)
+#SBATCH --time=02:00:00             # time limit (expected well under 1 hour in all)
+#SBATCH --output=s50_200_%j.log     # log file; %j is replaced by the job number
+
+# CPU test, DOUBLE precision, MAXQ 64: 3D Sod on a uniform 200^3 grid carrying 50 advected
+# scalars (nq = 57). The whole node is booked, and mg_g is run on 8, 16, 32 and 64 cores, one
+# run after another, each run using only that many cores.
+# (There is no single precision CPU program: it does not compile, see the 24 Nov diary entry.)
+# Run from glob/speed_tests/mg_cpu_double_q64:  sbatch s50_200.sbatch
+#
+# Each run: march 3 (settle), then march 20 (timed); the speed is the last "wall clock speed" line.
+# mg_g splits the grid into slabs of Z planes: 200/64 = 3.1 planes per process at most.
+
+# start from a clean set of modules, then load the MPI that mg_g was built with
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# full path of the MAXQ 64 mg_g (made by build.sh)
+BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_cpu_double_q64/bin/mg_g
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+mkdir $RUN
+cd $RUN
+
+# copy in the input file (200^3 Sod with 50 scalars, kept in this folder)
+cp ../sod3s50.dat .
+
+# record which node the job ran on and its CPU
+hostname > machine.txt
+lscpu >> machine.txt
+
+# write the commands mg_g reads: load the case, no repartitioning, march 3, march 20, quit
+printf '$read sod3s50\nnorepart\nmarch 3\nmarch 20\nq\n' > s50.in
+
+# one run for each number of cores, one after another
+# ("--mca pml ob1 --mca btl self,sm": shared-memory MPI, as in cpu_scaling.sbatch;
+#  --bind-to core: each process fixed to its own core)
+for np in 8 16 32 64
+do
+  # say in the log what is running, and when
+  echo "$(date '+%H:%M:%S')  200^3 + 50 scalars, np $np"
+  mpirun --mca pml ob1 --mca btl self,sm --bind-to core -np $np $BIN < s50.in > s50_np$np.out 2>&1
+done
+echo "$(date '+%H:%M:%S')  done"
+
+# collect the results into speeds.txt and show them in the log:
+# the last "wall clock speed" in each file is the timed march (cell updates per second)
+for np in 8 16 32 64
+do
+  # (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+  f=s50_np$np.out
+  echo "$f  $(grep -a 'wall clock speed' $f | tail -1)  errors: $(grep -a -c Error $f)"
+done > speeds.txt
+cat speeds.txt
+```
+
+### A16. One GPU, Sod + 50 scalars, MAXQ 64, single and double
+
+Job(s) 9659059. Script `speed_tests/mg_gpu_single_q64/s50_200.sbatch`.
+
+**Input file(s)**
+
+`speed_tests/mg_cpu_double_q64/sod3s50.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (29 Nov): 3D spherical Sod (as sod3.dat), 200^3, one level,
+! carrying 50 advected scalars (CASE SCALAR)
+! no gravity, not well balanced; nq = 57, needs MAXQ 64
+START " "
+   LEVELS 1
+   XYZ 3
+      X 200 0.0 2.0 SYMMETRIC-FREE
+      Y 200 0.0 2.0 SYMMETRIC-FREE
+      Z 200 0.0 2.0 SYMMETRIC-FREE
+      SCALARS 50 ADVECT 50
+   CASE SCALAR
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_gpu_single_q64/bin/mg_g_gpus`** (MAXQ 64, `makemg gpus`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 64 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
+# makemg runs "make gpus" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+/opt/apps/pkg/compilers/cuda/12.6.2/bin/nvcc -x cu -O3 -arch=sm_89 --extended-lambda -fmad=false -w -DDOUBLE -DGPUSINGLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the GPU, single precision on the card, with MAXQ 64 -> mg_gpu_single_q64/bin/mg_g_gpus
+# MAXQ (in mg_g/struct.h) is how many values each cell can hold (on the GPU too: GQ = MAXQ). 64 is
+# for runs with many scalars (e.g. Sod + 50 scalars needs 57); the normal tree has 12.
+# Run:  bash build.sh   (on the login node; no GPU needed to build)
+
+# the glob directory and this folder
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+HERE=$G/mg_gpu_single_q64
+
+# load the compilers and MPI (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# keep a copy of struct.h, then set MAXQ to 64 for this build only
+cp $G/mg_g/struct.h $HERE/struct.h.saved
+sed -i 's/#define MAXQ 12/#define MAXQ 64/' $G/mg_g/struct.h
+grep 'define MAXQ' $G/mg_g/struct.h
+
+# remove old compiled pieces: make does not notice that struct.h changed, so everything must be recompiled
+rm -f $G/src/linux/*.o
+
+# build with Sam's makemg; "gpus" = GPU version in single, which it puts in mg_g/bin/mg_g_gpus
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g_gpus $HERE/bin/mg_g_gpus
+
+# put struct.h back (MAXQ 12) and remove the MAXQ 7 compiled pieces, so later builds start clean
+cp $HERE/struct.h.saved $G/mg_g/struct.h
+rm $HERE/struct.h.saved
+rm -f $G/src/linux/*.o
+grep 'define MAXQ' $G/mg_g/struct.h
+
+ls -l $HERE/bin/mg_g_gpus
+```
+
+</details>
+
+**Build: `mg_gpu_double_q64/bin/mg_g_gpu`** (MAXQ 64, `makemg gpu`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 64 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpu'
+# makemg runs "make gpu" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+/opt/apps/pkg/compilers/cuda/12.6.2/bin/nvcc -x cu -O3 -arch=sm_89 --extended-lambda -fmad=false -w -DDOUBLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the GPU, double precision on the card, with MAXQ 64 -> mg_gpu_double_q64/bin/mg_g_gpu
+# MAXQ (in mg_g/struct.h) is how many values each cell can hold (on the GPU too: GQ = MAXQ). 64 is
+# for runs with many scalars (e.g. Sod + 50 scalars needs 57); the normal tree has 12.
+# Run:  bash build.sh   (on the login node; no GPU needed to build)
+
+# the glob directory and this folder
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+HERE=$G/mg_gpu_double_q64
+
+# load the compilers and MPI (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# keep a copy of struct.h, then set MAXQ to 64 for this build only
+cp $G/mg_g/struct.h $HERE/struct.h.saved
+sed -i 's/#define MAXQ 12/#define MAXQ 64/' $G/mg_g/struct.h
+grep 'define MAXQ' $G/mg_g/struct.h
+
+# remove old compiled pieces: make does not notice that struct.h changed, so everything must be recompiled
+rm -f $G/src/linux/*.o
+
+# build with Sam's makemg; "gpu" = GPU version in double, which it puts in mg_g/bin/mg_g_gpu
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg gpu'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g_gpu $HERE/bin/mg_g_gpu
+
+# put struct.h back (MAXQ 12) and remove the MAXQ 7 compiled pieces, so later builds start clean
+cp $HERE/struct.h.saved $G/mg_g/struct.h
+rm $HERE/struct.h.saved
+rm -f $G/src/linux/*.o
+grep 'define MAXQ' $G/mg_g/struct.h
+
+ls -l $HERE/bin/mg_g_gpu
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_g64_s50       # name shown in squeue
+#SBATCH --partition=gpu             # the GPU nodes (3 x NVIDIA L40S each)
+#SBATCH --gres=gpu:1                # one card
+#SBATCH --nodes=1                   # one node
+#SBATCH --ntasks=1                  # one MPI process
+#SBATCH --cpus-per-task=1           # one CPU core for the host side
+#SBATCH --mem=80G                   # main memory: about 34 GB needed for 200^3 at MAXQ 64
+#SBATCH --time=01:00:00             # time limit
+#SBATCH --output=s50_200_%j.log     # log file; %j is replaced by the job number
+
+# GPU test, MAXQ 64: 3D Sod on a uniform 200^3 grid carrying 50 advected scalars (nq = 57),
+# on one L40S and one core: first SINGLE precision on the card, then DOUBLE.
+# On the card: about 11 GB (single), 18 GB (double) of 45 GB.
+# Run from glob/speed_tests/mg_gpu_single_q64:  sbatch s50_200.sbatch
+#
+# Timing as in gpu_speed.sbatch:
+#   per step speed = 100 x cells / (time of march 110 - time of march 10), cells = 8e6.
+
+# start from a clean set of modules, then load MPI and CUDA
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+module load cuda/12.6.2
+
+# the two MAXQ 64 GPU programs (made by build.sh in each folder)
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+BIN_S=$G/mg_gpu_single_q64/bin/mg_g_gpus
+BIN_D=$G/mg_gpu_double_q64/bin/mg_g_gpu
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+mkdir $RUN
+cd $RUN
+
+# copy in the input file (200^3 Sod with 50 scalars, kept in mg_cpu_double_q64)
+cp $G/speed_tests/mg_cpu_double_q64/sod3s50.dat .
+
+# record which node and which card the job ran on
+hostname > machine.txt
+nvidia-smi >> machine.txt
+
+# write the commands mg_g reads: load the case, switch on the GPU,
+# march 3 steps (settle), then 10 and 110 steps (the two timed marches), then quit
+printf '$read sod3s50\ngpu\nmarch 3\nmarch 10\nmarch 110\nq\n' > s50.in
+
+# single precision on the card first, then double; one process, fixed to the job's core
+echo "$(date '+%H:%M:%S')  single"
+mpirun --bind-to core -np 1 $BIN_S < s50.in > s50_single.out 2>&1
+echo "$(date '+%H:%M:%S')  double"
+mpirun --bind-to core -np 1 $BIN_D < s50.in > s50_double.out 2>&1
+echo "$(date '+%H:%M:%S')  done"
+
+# collect the GPU, speed and time lines of both runs into speeds.txt and show them in the log
+# (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+for f in s50_single.out s50_double.out
+do
+  echo "== $f"
+  grep -a -E 'GPU on|nq|wall clock speed|that took|Error' $f
+done > speeds.txt
+cat speeds.txt
+```
+
+### A17. CPU, planar Sod, MAXQ 7
+
+Job(s) 9674624. Script `speed_tests/mg_cpu_double_q7/sodlast.sbatch`.
+
+**Input file(s)**
+
+`speed_tests/mg_cpu_double_q7/sodlast.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (30 Nov): planar Sod, interface at z = 50, waves along z;
+! z is listed last, so the processes get slabs of x-y planes and the
+! waves cross them. 400 x 400 x 800 cells of 0.125
+START " "
+   LEVELS 1
+   XYZ 3
+      X 400 -25.0 25.0 FREE
+      Y 400 -25.0 25.0 FREE
+      Z 800 0.0 100.0 FREE
+      SCALARS 0
+   CASE SODLAST
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_cpu_double_q7/bin/mg_g`** (MAXQ 7, `makemg mpi`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
+# makemg runs "make mpi" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+g++ -x c++ -O3 --no-warnings -DDOUBLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the CPU, double precision, with MAXQ 7 -> mg_cpu_double_q7/bin/mg_g
+# MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
+# for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
+# Run:  bash build.sh   (on the login node; takes about a minute)
+
+# the glob directory and this folder
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+HERE=$G/mg_cpu_double_q7
+
+# load the compilers and MPI (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# keep a copy of struct.h, then set MAXQ to 7 for this build only
+cp $G/mg_g/struct.h $HERE/struct.h.saved
+sed -i 's/#define MAXQ 12/#define MAXQ 7/' $G/mg_g/struct.h
+grep 'define MAXQ' $G/mg_g/struct.h
+
+# remove old compiled pieces: make does not notice that struct.h changed, so everything must be recompiled
+rm -f $G/src/linux/*.o
+
+# build with Sam's makemg; "mpi" = CPU version, which it puts in mg_g/bin/mg_g
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g $HERE/bin/mg_g
+
+# put struct.h back (MAXQ 12) and remove the MAXQ 7 compiled pieces, so later builds start clean
+cp $HERE/struct.h.saved $G/mg_g/struct.h
+rm $HERE/struct.h.saved
+rm -f $G/src/linux/*.o
+grep 'define MAXQ' $G/mg_g/struct.h
+
+ls -l $HERE/bin/mg_g
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_sodlast       # name shown in squeue
+#SBATCH --partition=nodes           # the standard CPU nodes (168 cores each)
+#SBATCH --nodes=1                   # one node
+#SBATCH --ntasks-per-node=168       # the whole node is booked; each run below uses only some cores
+#SBATCH --exclusive                 # no other jobs on the node, so timings are clean
+#SBATCH --mem=0                     # all of the node's memory (about 210-340 GB needed)
+#SBATCH --time=06:00:00             # time limit (expected about 1 hour in all)
+#SBATCH --output=sodlast_%j.log     # log file; %j is replaced by the job number
+
+# CPU scaling test, DOUBLE precision, MAXQ 7: planar Sod (CASE SODLAST) on 400 x 400 x 800 cells
+# (x, y from -25 to 25, z from 0 to 100, cells of 0.125). The interface is at z = 50, so the waves
+# travel along z. z is listed last, so the processes get slabs of x-y planes and the waves cross
+# them. The whole node is booked, and mg_g is run on 8, 16, 32, 64 and 128 cores, one run after
+# another, each using only that many cores (128 cores: 6.25 z planes each).
+# (There is no single precision CPU program: it does not compile, see the 24 Nov diary entry.)
+# Run from glob/speed_tests/mg_cpu_double_q7:  sbatch sodlast.sbatch
+#
+# Each run: march 3 (settle), then march 20 (timed); the speed is the last "wall clock speed" line.
+
+# start from a clean set of modules, then load the MPI that mg_g was built with
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# full path of the MAXQ 7 mg_g (made by build.sh)
+BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_cpu_double_q7/bin/mg_g
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+mkdir $RUN
+cd $RUN
+
+# copy in the input file (kept in this folder)
+cp ../sodlast.dat .
+
+# record which node the job ran on and its CPU
+hostname > machine.txt
+lscpu >> machine.txt
+
+# write the commands mg_g reads: load the case, no repartitioning, march 3, march 20, quit
+printf '$read sodlast\nnorepart\nmarch 3\nmarch 20\nq\n' > sodlast.in
+
+# one run for each number of cores, one after another
+# ("--mca pml ob1 --mca btl self,sm": shared-memory MPI, as in cpu_scaling.sbatch;
+#  --bind-to core: each process fixed to its own core)
+for np in 8 16 32 64 128
+do
+  # say in the log what is running, and when
+  echo "$(date '+%H:%M:%S')  planar Sod 400 x 400 x 800, np $np"
+  mpirun --mca pml ob1 --mca btl self,sm --bind-to core -np $np $BIN < sodlast.in > sodlast_np$np.out 2>&1
+done
+echo "$(date '+%H:%M:%S')  done"
+
+# collect the results into speeds.txt and show them in the log:
+# the last "wall clock speed" in each file is the timed march (cell updates per second)
+for np in 8 16 32 64 128
+do
+  # (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+  f=sodlast_np$np.out
+  echo "$f  $(grep -a 'wall clock speed' $f | tail -1)  errors: $(grep -a -c Error $f)"
+done > speeds.txt
+cat speeds.txt
+```
+
+### A18. One GPU, planar Sod, single, MAXQ 7
+
+Job(s) 9674625. Script `speed_tests/mg_gpu_single_q7/sodlast.sbatch`.
+
+**Input file(s)**
+
+`speed_tests/mg_cpu_double_q7/sodlast.dat`:
+
+```
+rtol 0.01
+derefcrit 0
+refcrit -1
+diffbad 10
+nomks
+gamma 1.4
+! speed test (30 Nov): planar Sod, interface at z = 50, waves along z;
+! z is listed last, so the processes get slabs of x-y planes and the
+! waves cross them. 400 x 400 x 800 cells of 0.125
+START " "
+   LEVELS 1
+   XYZ 3
+      X 400 -25.0 25.0 FREE
+      Y 400 -25.0 25.0 FREE
+      Z 800 0.0 100.0 FREE
+      SCALARS 0
+   CASE SODLAST
+END
+god
+nowellbal
+cn 0.3		! 3D: summed Courant 0.9
+users
+```
+
+**Build: `mg_gpu_single_q7/bin/mg_g_gpus`** (MAXQ 7, `makemg gpus`)
+
+Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
+
+```tcsh
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
+setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+setenv mg_g_data  $mg/mg_g/data
+setenv smp $mg/lib/smp
+setenv X11_libs "-L$mg/lib/syslibs -lX11"
+setenv PRECISION -DDOUBLE
+setenv C_comp gcc
+setenv CPP_comp g++
+setenv F77_comp gfortran
+setenv mpi_CC mpic++
+setenv Lib_opts  "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv Comp_opts "-O3 -w -Wno-write-strings $PRECISION -I$mg/lib"
+setenv system "-L$mg/lib/syslibs -lreadline -lncurses -lpthread"
+setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
+```
+
+Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
+pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
+
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+
+```bash
+# cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
+# makemg runs "make gpus" in /mnt/scratch/phymku/github_repositories/calcs/glob/src, which runs the commands below
+
+# each source file is compiled as:  <compiler> -c <file>.c -O3 --no-warnings -DDOUBLE -I/mnt/scratch/phymku/github_repositories/calcs/glob/lib
+#   g++   : main start march mg mug grid utils plot readxq mvcmd modelrw help iop usr mf photo
+#   mpic++: para
+#   gcc   : kpp roe remap ionosphere_Rates ionosphere_Integrator ionosphere_Function ionosphere_Initialize
+#           ionosphere_Jacobian ionosphere_LinearAlgebra ionosphere_Hessian ionosphere_Stoichiom ionosphere_Util
+#           ionosphere_Monitor ionosphere_JacobianSP ionosphere_HessianSP ionosphere_StoichiomSP
+
+# the GPU code:
+/opt/apps/pkg/compilers/cuda/12.6.2/bin/nvcc -x cu -O3 -arch=sm_89 --extended-lambda -fmad=false -w -DDOUBLE -DGPUSINGLE -c gpu.cu -o linux/gpu.o
+
+# link:
+mpic++ -Ikpp_obj -o linux/mg linux/*.o \
+  /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dparcmpi.a /mnt/scratch/phymku/github_repositories/calcs/glob/lib/dmuvi.a \
+  -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
+```
+
+<details><summary>build.sh</summary>
+
+```bash
+#!/bin/bash
+# Build mg_g for the GPU, single precision on the card, with MAXQ 7 -> mg_gpu_single_q7/bin/mg_g_gpus
+# MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
+# for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
+# Run:  bash build.sh   (on the login node; no GPU needed to build)
+
+# the glob directory and this folder
+G=/mnt/scratch/phymku/github_repositories/calcs/glob
+HERE=$G/mg_gpu_single_q7
+
+# load the compilers and MPI (the same module is used to run)
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+
+# keep a copy of struct.h, then set MAXQ to 7 for this build only
+cp $G/mg_g/struct.h $HERE/struct.h.saved
+sed -i 's/#define MAXQ 12/#define MAXQ 7/' $G/mg_g/struct.h
+grep 'define MAXQ' $G/mg_g/struct.h
+
+# remove old compiled pieces: make does not notice that struct.h changed, so everything must be recompiled
+rm -f $G/src/linux/*.o
+
+# build with Sam's makemg; "gpus" = GPU version in single, which it puts in mg_g/bin/mg_g_gpus
+cd $G
+tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
+
+# copy the program into this folder
+cp $G/mg_g/bin/mg_g_gpus $HERE/bin/mg_g_gpus
+
+# put struct.h back (MAXQ 12) and remove the MAXQ 7 compiled pieces, so later builds start clean
+cp $HERE/struct.h.saved $G/mg_g/struct.h
+rm $HERE/struct.h.saved
+rm -f $G/src/linux/*.o
+grep 'define MAXQ' $G/mg_g/struct.h
+
+ls -l $HERE/bin/mg_g_gpus
+```
+
+</details>
+
+**Run-time environment:** the modules loaded at the top of the script below, and the Open MPI
+settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`, `SLURM_NTASKS`,
+`SLURM_NNODES` and `SLURM_JOB_NODELIST`.
+
+**Submission script** (submitted with `sbatch` from the script's folder)
+
+```bash
+#!/bin/bash
+# --- Slurm settings (lines starting #SBATCH are read by sbatch, not by bash) ---
+#SBATCH --job-name=mg_sodlast_g     # name shown in squeue
+#SBATCH --partition=gpu             # the GPU nodes (3 x NVIDIA L40S each)
+#SBATCH --gres=gpu:1                # one card
+#SBATCH --nodes=1                   # one node
+#SBATCH --ntasks=1                  # one MPI process
+#SBATCH --cpus-per-task=1           # one CPU core for the host side
+#SBATCH --mem=240G                  # main memory: about 211 GB needed (1.28e8 cells at MAXQ 7)
+#SBATCH --time=01:00:00             # time limit
+#SBATCH --output=sodlast_%j.log     # log file; %j is replaced by the job number
+
+# GPU test, SINGLE precision on the card, MAXQ 7: planar Sod (CASE SODLAST) on 400 x 400 x 800
+# cells (x, y from -25 to 25, z from 0 to 100), interface at z = 50, on one L40S and one core.
+# Same problem as speed_tests/mg_cpu_double_q7/sodlast.sbatch (the CPU scaling runs).
+# On the card about 22 GB of 45 GB.
+# Run from glob/speed_tests/mg_gpu_single_q7:  sbatch sodlast.sbatch
+#
+# Timing as in gpu_speed.sbatch:
+#   per step speed = 100 x cells / (time of march 110 - time of march 10), cells = 1.28e8.
+
+# start from a clean set of modules, then load MPI and CUDA
+module purge
+module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
+module load cuda/12.6.2
+
+# full path of the MAXQ 7 single precision GPU program (made by build.sh)
+BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_single_q7/bin/mg_g_gpus
+
+# make a new directory for this job's output, named after the job number, and go into it
+RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+mkdir $RUN
+cd $RUN
+
+# copy in the input file (kept with the CPU test)
+cp ../../mg_cpu_double_q7/sodlast.dat .
+
+# record which node and which card the job ran on
+hostname > machine.txt
+nvidia-smi >> machine.txt
+
+# write the commands mg_g reads: load the case, switch on the GPU,
+# march 3 steps (settle), then 10 and 110 steps (the two timed marches), then quit
+printf '$read sodlast\ngpu\nmarch 3\nmarch 10\nmarch 110\nq\n' > sodlast.in
+
+# run one process, fixed to the job's core
+mpirun --bind-to core -np 1 $BIN < sodlast.in > sodlast.out 2>&1
+
+# collect the GPU, speed and time lines into speeds.txt and show them in the log
+# (-a: treat the file as text; mg_g's output has a few non-text bytes, so plain grep skips it)
+grep -a -E 'GPU on|wall clock speed|that took|Error' sodlast.out > speeds.txt
+cat speeds.txt
+```
+
