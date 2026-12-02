@@ -385,15 +385,15 @@ t = 0.4 (CPU) and 2.3 (GPU).
 
 | Processes | $100^3$ MAXQ 12 | $100^3$ MAXQ 7 | $200^3$ MAXQ 12 | $200^3$ MAXQ 7 | $400^3$ MAXQ 12 | $400^3$ MAXQ 7 |
 |---|---|---|---|---|---|---|
-| 1 | 1.16e6 | 1.24e6 | 1.12e6 | 1.23e6 | 0.22e6 * | |
-| 2 | 1.99e6 | 2.03e6 | 1.96e6 | 2.01e6 | | |
-| 4 | 2.91e6 | 3.12e6 | 2.88e6 | 2.82e6 | | |
-| 8 | 3.25e6 | 3.01e6 | 3.31e6 | 3.25e6 | | |
-| 16 | 4.91e6 | 4.67e6 | 5.07e6 | 4.82e6 | | |
-| 32 | 7.21e6 | 6.86e6 | 7.91e6 | 7.57e6 | 8.77e6 | 8.10e6 |
-| 64 | | | 12.9e6 | 12.4e6 | 15.0e6 | 13.7e6 |
-| 128 | | | | | 24.0e6 | 23.3e6 |
-| 168 (whole node) | | | | | **27.8e6** | **26.4e6** |
+| 1 | [1.16e6](#a1-cpu-one-mpi-job-maxq-12) | [1.24e6](#a2-cpu-one-mpi-job-maxq-7) | [1.12e6](#a1-cpu-one-mpi-job-maxq-12) | [1.23e6](#a2-cpu-one-mpi-job-maxq-7) | [0.22e6](#a5-cpu-one-core-4003-maxq-12) * | |
+| 2 | [1.99e6](#a1-cpu-one-mpi-job-maxq-12) | [2.03e6](#a2-cpu-one-mpi-job-maxq-7) | [1.96e6](#a1-cpu-one-mpi-job-maxq-12) | [2.01e6](#a2-cpu-one-mpi-job-maxq-7) | | |
+| 4 | [2.91e6](#a1-cpu-one-mpi-job-maxq-12) | [3.12e6](#a2-cpu-one-mpi-job-maxq-7) | [2.88e6](#a1-cpu-one-mpi-job-maxq-12) | [2.82e6](#a2-cpu-one-mpi-job-maxq-7) | | |
+| 8 | [3.25e6](#a1-cpu-one-mpi-job-maxq-12) | [3.01e6](#a2-cpu-one-mpi-job-maxq-7) | [3.31e6](#a1-cpu-one-mpi-job-maxq-12) | [3.25e6](#a2-cpu-one-mpi-job-maxq-7) | | |
+| 16 | [4.91e6](#a1-cpu-one-mpi-job-maxq-12) | [4.67e6](#a2-cpu-one-mpi-job-maxq-7) | [5.07e6](#a1-cpu-one-mpi-job-maxq-12) | [4.82e6](#a2-cpu-one-mpi-job-maxq-7) | | |
+| 32 | [7.21e6](#a1-cpu-one-mpi-job-maxq-12) | [6.86e6](#a2-cpu-one-mpi-job-maxq-7) | [7.91e6](#a1-cpu-one-mpi-job-maxq-12) | [7.57e6](#a2-cpu-one-mpi-job-maxq-7) | [8.77e6](#a1-cpu-one-mpi-job-maxq-12) | [8.10e6](#a2-cpu-one-mpi-job-maxq-7) |
+| 64 | | | [12.9e6](#a1-cpu-one-mpi-job-maxq-12) | [12.4e6](#a2-cpu-one-mpi-job-maxq-7) | [15.0e6](#a1-cpu-one-mpi-job-maxq-12) | [13.7e6](#a2-cpu-one-mpi-job-maxq-7) |
+| 128 | | | | | [24.0e6](#a1-cpu-one-mpi-job-maxq-12) | [23.3e6](#a2-cpu-one-mpi-job-maxq-7) |
+| 168 (whole node) | | | | | **[27.8e6](#a1-cpu-one-mpi-job-maxq-12)** | **[26.4e6](#a2-cpu-one-mpi-job-maxq-7)** |
 
 \* A separate run, on another CPU node. One core on $400^3$ is 5 times slower per cell than on $100^3$
 or $200^3$; not yet understood.
@@ -409,14 +409,14 @@ or $200^3$; not yet understood.
 
 | Jobs at once | Each job, MAXQ 12 | All together, MAXQ 12 | Each job, MAXQ 7 | All together, MAXQ 7 |
 |---|---|---|---|---|
-| 1 | 1.16e6 | 1.2e6 | 1.24e6 | 1.2e6 |
-| 2 | 1.08e6 | 2.2e6 | 1.16e6 | 2.3e6 |
-| 4 | 0.80e6 | 3.2e6 | 0.80e6 | 3.2e6 |
-| 8 | 0.53e6 | 4.2e6 | 0.50e6 | 4.0e6 |
-| 16 | 0.38e6 | 6.1e6 | 0.36e6 | 5.7e6 |
-| 32 | 0.38e6 | 12.2e6 | 0.35e6 | 11.1e6 |
-| 64 | 0.34e6 | 21.9e6 | 0.31e6 | 20.1e6 |
-| 168 | 0.33e6 | **55.2e6** | 0.31e6 | **51.2e6** |
+| 1 | [1.16e6](#a3-cpu-separate-1-core-jobs-maxq-12) | [1.2e6](#a3-cpu-separate-1-core-jobs-maxq-12) | [1.24e6](#a4-cpu-separate-1-core-jobs-maxq-7) | [1.2e6](#a4-cpu-separate-1-core-jobs-maxq-7) |
+| 2 | [1.08e6](#a3-cpu-separate-1-core-jobs-maxq-12) | [2.2e6](#a3-cpu-separate-1-core-jobs-maxq-12) | [1.16e6](#a4-cpu-separate-1-core-jobs-maxq-7) | [2.3e6](#a4-cpu-separate-1-core-jobs-maxq-7) |
+| 4 | [0.80e6](#a3-cpu-separate-1-core-jobs-maxq-12) | [3.2e6](#a3-cpu-separate-1-core-jobs-maxq-12) | [0.80e6](#a4-cpu-separate-1-core-jobs-maxq-7) | [3.2e6](#a4-cpu-separate-1-core-jobs-maxq-7) |
+| 8 | [0.53e6](#a3-cpu-separate-1-core-jobs-maxq-12) | [4.2e6](#a3-cpu-separate-1-core-jobs-maxq-12) | [0.50e6](#a4-cpu-separate-1-core-jobs-maxq-7) | [4.0e6](#a4-cpu-separate-1-core-jobs-maxq-7) |
+| 16 | [0.38e6](#a3-cpu-separate-1-core-jobs-maxq-12) | [6.1e6](#a3-cpu-separate-1-core-jobs-maxq-12) | [0.36e6](#a4-cpu-separate-1-core-jobs-maxq-7) | [5.7e6](#a4-cpu-separate-1-core-jobs-maxq-7) |
+| 32 | [0.38e6](#a3-cpu-separate-1-core-jobs-maxq-12) | [12.2e6](#a3-cpu-separate-1-core-jobs-maxq-12) | [0.35e6](#a4-cpu-separate-1-core-jobs-maxq-7) | [11.1e6](#a4-cpu-separate-1-core-jobs-maxq-7) |
+| 64 | [0.34e6](#a3-cpu-separate-1-core-jobs-maxq-12) | [21.9e6](#a3-cpu-separate-1-core-jobs-maxq-12) | [0.31e6](#a4-cpu-separate-1-core-jobs-maxq-7) | [20.1e6](#a4-cpu-separate-1-core-jobs-maxq-7) |
+| 168 | [0.33e6](#a3-cpu-separate-1-core-jobs-maxq-12) | **[55.2e6](#a3-cpu-separate-1-core-jobs-maxq-12)** | [0.31e6](#a4-cpu-separate-1-core-jobs-maxq-7) | **[51.2e6](#a4-cpu-separate-1-core-jobs-maxq-7)** |
 
 - **Memory bandwidth is the limit, per group of cores.** One chiplet tops out at about 3.2e6 and one
   NUMA domain at about 6.9e6 together. A job alone in a new chiplet or domain runs at nearly full
@@ -430,10 +430,10 @@ or $200^3$; not yet understood.
 
 | Precision (on the card) | MAXQ | $100^3$ | $200^3$ | $400^3$ |
 |---|---|---|---|---|
-| double | 12 | 1.5e8 | 1.4e8 | 1.47e8 |
-| double | 7 | 1.5e8 | 1.4e8 | |
-| single | 12 | 3.6e8 | 2.8e8 | 3.30e8 |
-| single | 7 | 4.3e8 † | 2.9e8 | |
+| double | 12 | [1.5e8](#a6-one-gpu-double-maxq-12-1003-and-2003) | [1.4e8](#a6-one-gpu-double-maxq-12-1003-and-2003) | [1.47e8](#a10-one-gpu-double-maxq-12-4003) |
+| double | 7 | [1.5e8](#a8-one-gpu-double-maxq-7-1003-and-2003) | [1.4e8](#a8-one-gpu-double-maxq-7-1003-and-2003) | |
+| single | 12 | [3.6e8](#a7-one-gpu-single-maxq-12-1003-and-2003) | [2.8e8](#a7-one-gpu-single-maxq-12-1003-and-2003) | [3.30e8](#a11-one-gpu-single-maxq-12-4003) |
+| single | 7 | [4.3e8](#a9-one-gpu-single-maxq-7-1003-and-2003) † | [2.9e8](#a9-one-gpu-single-maxq-7-1003-and-2003) | |
 | RTX 5060 on the slide, double / single | 7 | 5.4e7 / 1.8e8 | 5.8e7 / 1.9e8 | |
 
 † Rests on only 0.23–0.28 s of timing, so probably noise.
@@ -450,9 +450,9 @@ One process and one core per card. $630^3$ needs 2 GPU nodes for its main memory
 
 | Cards | Precision (on the cards) | Time per step | Speed | Per card |
 |---|---|---|---|---|
-| 6 (3 per node) | single | 0.22 s | **1.13e9** | 1.89e8 |
-| 6 (3 per node) | double | 0.52 s | **4.84e8** | 0.81e8 |
-| 2 (1 per node) | single | 0.66 s | **3.78e8** | 1.89e8 |
+| 6 (3 per node) | single | [0.22 s](#a13-6-gpus-on-2-nodes-single-maxq-7-6303) | **[1.13e9](#a13-6-gpus-on-2-nodes-single-maxq-7-6303)** | [1.89e8](#a13-6-gpus-on-2-nodes-single-maxq-7-6303) |
+| 6 (3 per node) | double | [0.52 s](#a12-6-gpus-on-2-nodes-double-maxq-7-6303) | **[4.84e8](#a12-6-gpus-on-2-nodes-double-maxq-7-6303)** | [0.81e8](#a12-6-gpus-on-2-nodes-double-maxq-7-6303) |
+| 2 (1 per node) | single | [0.66 s](#a14-2-gpus-on-2-nodes-single-maxq-7-6303) | **[3.78e8](#a14-2-gpus-on-2-nodes-single-maxq-7-6303)** | [1.89e8](#a14-2-gpus-on-2-nodes-single-maxq-7-6303) |
 
 - **Each card runs at 55–57% of its speed alone,** with 2 cards as with 6. So 6 cards are about 3.3–3.4
   times one card, and 2 cards 1.14 times. The likely cost is the edge-plane swaps (three a step,
@@ -468,12 +468,12 @@ a booked whole node, double. GPU: one card and one core.
 
 | Run | 50 scalars | Plain Sod | Slowdown |
 |---|---|---|---|
-| CPU, 8 cores | 0.99e6 | 3.31e6 | 3.3 |
-| CPU, 16 cores | 1.55e6 | 5.07e6 | 3.3 |
-| CPU, 32 cores | 2.26e6 | 7.91e6 | 3.5 |
-| CPU, 64 cores | 3.48e6 | 12.9e6 | 3.7 |
-| 1 L40S, single | 1.72e7 | 2.8e8 | 16 |
-| 1 L40S, double | 8.4e6 | 1.4e8 | 17 |
+| CPU, 8 cores | [0.99e6](#a15-cpu-sod--50-scalars-maxq-64) | [3.31e6](#a1-cpu-one-mpi-job-maxq-12) | 3.3 |
+| CPU, 16 cores | [1.55e6](#a15-cpu-sod--50-scalars-maxq-64) | [5.07e6](#a1-cpu-one-mpi-job-maxq-12) | 3.3 |
+| CPU, 32 cores | [2.26e6](#a15-cpu-sod--50-scalars-maxq-64) | [7.91e6](#a1-cpu-one-mpi-job-maxq-12) | 3.5 |
+| CPU, 64 cores | [3.48e6](#a15-cpu-sod--50-scalars-maxq-64) | [12.9e6](#a1-cpu-one-mpi-job-maxq-12) | 3.7 |
+| 1 L40S, single | [1.72e7](#a16-one-gpu-sod--50-scalars-maxq-64-single-and-double) | [2.8e8](#a7-one-gpu-single-maxq-12-1003-and-2003) | 16 |
+| 1 L40S, double | [8.4e6](#a16-one-gpu-sod--50-scalars-maxq-64-single-and-double) | [1.4e8](#a6-one-gpu-double-maxq-12-1003-and-2003) | 17 |
 
 - **The card slows down far more than the data per cell grows** (about 7.8 times). The likely reason,
   not measured: with up to 64 values per cell, each thread's working arrays no longer fit in the
@@ -492,12 +492,12 @@ cores of a booked whole node, double. GPU: one card and one core, single.
 
 | Run | Speed | Times 8 cores |
 |---|---|---|
-| CPU, 8 cores | 3.21e6 | 1.00 |
-| CPU, 16 cores | 5.40e6 | 1.68 |
-| CPU, 32 cores | 7.91e6 | 2.47 |
-| CPU, 64 cores | 16.2e6 | 5.06 |
-| CPU, 128 cores | **27.7e6** | 8.64 |
-| 1 L40S, single | **2.82e8** | 88 |
+| CPU, 8 cores | [3.21e6](#a17-cpu-planar-sod-maxq-7) | 1.00 |
+| CPU, 16 cores | [5.40e6](#a17-cpu-planar-sod-maxq-7) | 1.68 |
+| CPU, 32 cores | [7.91e6](#a17-cpu-planar-sod-maxq-7) | 2.47 |
+| CPU, 64 cores | [16.2e6](#a17-cpu-planar-sod-maxq-7) | 5.06 |
+| CPU, 128 cores | **[27.7e6](#a17-cpu-planar-sod-maxq-7)** | 8.64 |
+| 1 L40S, single | **[2.82e8](#a18-one-gpu-planar-sod-single-maxq-7)** | 88 |
 
 - **CPU:** each doubling of cores gives 1.5–2 times the speed; 128 cores are 8.6 times 8 cores. About
   the same as the spherical Sod at $400^3$ (13.7e6 and 23.3e6 on 64 and 128 cores), with twice the
@@ -510,13 +510,13 @@ cores of a booked whole node, double. GPU: one card and one core, single.
 
 ### Memory
 
-| Run | Main memory per cell |
-|---|---|
-| MAXQ 12, CPU or GPU run | 1.7–1.9 kB |
-| MAXQ 7, GPU run | 1.65–1.7 kB |
-| MAXQ 64 + 50 scalars, GPU run | 4.6 kB |
-| MAXQ 7, planar Sod 400 × 400 × 800: GPU run / CPU on up to 128 cores | 1.65 kB / 1.75 kB |
-| On the card | about 340 bytes in double (Sam's figure, not measured); about half in single |
+| Run | Main memory per cell | Case |
+|---|---|---|
+| MAXQ 12, CPU or GPU run | 1.7–1.9 kB | |
+| MAXQ 7, GPU run | 1.65–1.7 kB | |
+| MAXQ 64 + 50 scalars, GPU run | 4.6 kB | [A16](#a16-one-gpu-sod--50-scalars-maxq-64-single-and-double) |
+| MAXQ 7, planar Sod 400 × 400 × 800: GPU run / CPU on up to 128 cores | 1.65 kB / 1.75 kB | [A18](#a18-one-gpu-planar-sod-single-maxq-7), [A17](#a17-cpu-planar-sod-maxq-7) |
+| On the card | about 340 bytes in double (Sam's figure, not measured); about half in single | |
 
 - **Main memory, not the cards, limits the problem size.** The CPU side keeps the whole grid.
 - The largest grid on one GPU node (240 GB usable) is about $500^3$ (MAXQ 12) or $520^3$ (MAXQ 7).
@@ -524,19 +524,19 @@ cores of a booked whole node, double. GPU: one card and one core, single.
 
 ### CPU node vs GPU, and Aire vs the slide
 
-| | Precision | Aire | Slide (Ryzen 9 9950X / RTX 5060) |
-|---|---|---|---|
-| 1 CPU core | double | 1.1–1.2e6 | 1.8e6 |
-| 16 cores, one MPI job ($100^3$) | double | 4.7e6 | 4.3e6 |
-| Whole CPU node, one MPI job (168 cores, $400^3$) | double | 2.6–2.8e7 | – |
-| Whole CPU node, 168 separate jobs ($100^3$) | double | 5.5e7 | – |
-| One GPU | double | 1.4–1.5e8 | 5.4e7 |
-| One GPU | single | 2.9–3.6e8 | 1.8–1.9e8 |
-| 6 GPUs, 2 nodes ($630^3$) | double / single | 4.8e8 / 1.1e9 | – |
-| 2 GPUs, 2 nodes ($630^3$) | single | 3.8e8 | – |
-| One GPU, 50 scalars ($200^3$) | double / single | 8.4e6 / 1.7e7 | – |
-| 128 CPU cores, planar Sod (400 × 400 × 800) | double | 2.8e7 | – |
-| One GPU, planar Sod (400 × 400 × 800) | single | 2.8e8 | – |
+| | Precision | Aire | Slide (Ryzen 9 9950X / RTX 5060) | Case |
+|---|---|---|---|---|
+| 1 CPU core | double | 1.1–1.2e6 | 1.8e6 | [A1](#a1-cpu-one-mpi-job-maxq-12), [A2](#a2-cpu-one-mpi-job-maxq-7) |
+| 16 cores, one MPI job ($100^3$) | double | 4.7e6 | 4.3e6 | [A2](#a2-cpu-one-mpi-job-maxq-7) |
+| Whole CPU node, one MPI job (168 cores, $400^3$) | double | 2.6–2.8e7 | – | [A1](#a1-cpu-one-mpi-job-maxq-12), [A2](#a2-cpu-one-mpi-job-maxq-7) |
+| Whole CPU node, 168 separate jobs ($100^3$) | double | 5.5e7 | – | [A3](#a3-cpu-separate-1-core-jobs-maxq-12) |
+| One GPU | double | 1.4–1.5e8 | 5.4e7 | [A6](#a6-one-gpu-double-maxq-12-1003-and-2003), [A8](#a8-one-gpu-double-maxq-7-1003-and-2003), [A10](#a10-one-gpu-double-maxq-12-4003) |
+| One GPU | single | 2.9–3.6e8 | 1.8–1.9e8 | [A7](#a7-one-gpu-single-maxq-12-1003-and-2003), [A9](#a9-one-gpu-single-maxq-7-1003-and-2003), [A11](#a11-one-gpu-single-maxq-12-4003) |
+| 6 GPUs, 2 nodes ($630^3$) | double / single | 4.8e8 / 1.1e9 | – | [A12](#a12-6-gpus-on-2-nodes-double-maxq-7-6303), [A13](#a13-6-gpus-on-2-nodes-single-maxq-7-6303) |
+| 2 GPUs, 2 nodes ($630^3$) | single | 3.8e8 | – | [A14](#a14-2-gpus-on-2-nodes-single-maxq-7-6303) |
+| One GPU, 50 scalars ($200^3$) | double / single | 8.4e6 / 1.7e7 | – | [A16](#a16-one-gpu-sod--50-scalars-maxq-64-single-and-double) |
+| 128 CPU cores, planar Sod (400 × 400 × 800) | double | 2.8e7 | – | [A17](#a17-cpu-planar-sod-maxq-7) |
+| One GPU, planar Sod (400 × 400 × 800) | single | 2.8e8 | – | [A18](#a18-one-gpu-planar-sod-single-maxq-7) |
 
 - **One L40S in double is about 5 whole CPU nodes** running one MPI job, or about 120 single cores. In
   single precision it is about 10 CPU nodes.
@@ -556,6 +556,8 @@ of a folder; only the mg_g source changed between builds (see "Programs").
 ### A1. CPU, one MPI job, MAXQ 12
 
 Job(s) 9624248. Script `speed_tests/mg_cpu_double/cpu_scaling.sbatch`.
+
+**Results:** [CPU: one job over more cores](#cpu-one-job-over-more-cores-double-precision) (MAXQ 12 columns); [Sod with 50 scalars](#sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (plain Sod column, CPU rows); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -806,6 +808,8 @@ cat speeds.txt
 ### A2. CPU, one MPI job, MAXQ 7
 
 Job(s) 9624288. Script `speed_tests/mg_cpu_double_q7/cpu_scaling.sbatch`.
+
+**Results:** [CPU: one job over more cores](#cpu-one-job-over-more-cores-double-precision) (MAXQ 7 columns); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -1072,6 +1076,8 @@ cat speeds.txt
 
 Job(s) 9624249. Script `speed_tests/mg_cpu_double/independent.sbatch`.
 
+**Results:** [CPU: many separate 1-core jobs](#cpu-many-separate-1-core-jobs-at-once-1003-double) (MAXQ 12 columns); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+
 **Input file(s)**
 
 `mg_g/test_glob/sod3.dat`:
@@ -1247,6 +1253,8 @@ cat speeds.txt
 ### A4. CPU, separate 1-core jobs, MAXQ 7
 
 Job(s) 9624289. Script `speed_tests/mg_cpu_double_q7/independent.sbatch`.
+
+**Results:** [CPU: many separate 1-core jobs](#cpu-many-separate-1-core-jobs-at-once-1003-double) (MAXQ 7 columns)
 
 **Input file(s)**
 
@@ -1439,6 +1447,8 @@ cat speeds.txt
 
 Job(s) 9627465. Script `speed_tests/mg_cpu_double/one_core_400.sbatch`.
 
+**Results:** [CPU: one job over more cores](#cpu-one-job-over-more-cores-double-precision) ($400^3$ MAXQ 12, 1 process, marked *)
+
 **Input file(s)**
 
 `speed_tests/mg_cpu_double/sod3c.dat`:
@@ -1600,6 +1610,8 @@ cat speeds.txt
 ### A6. One GPU, double, MAXQ 12, $100^3$ and $200^3$
 
 Job(s) 9624225. Script `speed_tests/mg_gpu_double/gpu_speed.sbatch`.
+
+**Results:** [GPU: one L40S and one core](#gpu-one-l40s-and-one-core) (double, MAXQ 12, $100^3$ and $200^3$); [Sod with 50 scalars](#sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (plain Sod column, double); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -1807,6 +1819,8 @@ cat speeds.txt
 
 Job(s) 9624226. Script `speed_tests/mg_gpu_single/gpu_speed.sbatch`.
 
+**Results:** [GPU: one L40S and one core](#gpu-one-l40s-and-one-core) (single, MAXQ 12, $100^3$ and $200^3$); [Sod with 50 scalars](#sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (plain Sod column, single); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+
 **Input file(s)**
 
 `mg_g/test_glob/sod3.dat`:
@@ -2013,6 +2027,8 @@ cat speeds.txt
 ### A8. One GPU, double, MAXQ 7, $100^3$ and $200^3$
 
 Job(s) 9624290. Script `speed_tests/mg_gpu_double_q7/gpu_speed.sbatch`.
+
+**Results:** [GPU: one L40S and one core](#gpu-one-l40s-and-one-core) (double, MAXQ 7); [Memory](#memory)
 
 **Input file(s)**
 
@@ -2235,6 +2251,8 @@ cat speeds.txt
 
 Job(s) 9624291. Script `speed_tests/mg_gpu_single_q7/gpu_speed.sbatch`.
 
+**Results:** [GPU: one L40S and one core](#gpu-one-l40s-and-one-core) (single, MAXQ 7); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+
 **Input file(s)**
 
 `mg_g/test_glob/sod3.dat`:
@@ -2456,6 +2474,8 @@ cat speeds.txt
 
 Job(s) 9627466. Script `speed_tests/mg_gpu_double/gpu_400.sbatch`.
 
+**Results:** [GPU: one L40S and one core](#gpu-one-l40s-and-one-core) (double, MAXQ 12, $400^3$); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+
 **Input file(s)**
 
 `speed_tests/mg_cpu_double/sod3c.dat`:
@@ -2621,6 +2641,8 @@ cat speeds.txt
 ### A11. One GPU, single, MAXQ 12, $400^3$
 
 Job(s) 9627467. Script `speed_tests/mg_gpu_single/gpu_400.sbatch`.
+
+**Results:** [GPU: one L40S and one core](#gpu-one-l40s-and-one-core) (single, MAXQ 12, $400^3$); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -2788,6 +2810,8 @@ cat speeds.txt
 ### A12. 6 GPUs on 2 nodes, double, MAXQ 7, $630^3$
 
 Job(s) 9637625. Script `speed_tests/mg_gpu_double_q7/mgpu_630.sbatch`.
+
+**Results:** [GPU: several L40S on 2 nodes](#gpu-several-l40s-on-2-nodes-6303--25e8-cells-maxq-7-mpi-over-tcp) (6 cards, double); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -2974,6 +2998,8 @@ cat speeds.txt
 
 Job(s) 9637624. Script `speed_tests/mg_gpu_single_q7/mgpu_630.sbatch`.
 
+**Results:** [GPU: several L40S on 2 nodes](#gpu-several-l40s-on-2-nodes-6303--25e8-cells-maxq-7-mpi-over-tcp) (6 cards, single); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+
 **Input file(s)**
 
 `speed_tests/mg_gpu_single_q7/sod3f.dat`:
@@ -3159,6 +3185,8 @@ cat speeds.txt
 
 Job(s) 9657388. Script `speed_tests/mg_gpu_single_q7/mgpu2_630.sbatch`.
 
+**Results:** [GPU: several L40S on 2 nodes](#gpu-several-l40s-on-2-nodes-6303--25e8-cells-maxq-7-mpi-over-tcp) (2 cards, single); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+
 **Input file(s)**
 
 `speed_tests/mg_gpu_single_q7/sod3f.dat`:
@@ -3343,6 +3371,8 @@ cat speeds.txt
 ### A15. CPU, Sod + 50 scalars, MAXQ 64
 
 Job(s) 9659058. Script `speed_tests/mg_cpu_double_q64/s50_200.sbatch`.
+
+**Results:** [Sod with 50 scalars](#sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (CPU rows, 50 scalars column)
 
 **Input file(s)**
 
@@ -3537,6 +3567,8 @@ cat speeds.txt
 ### A16. One GPU, Sod + 50 scalars, MAXQ 64, single and double
 
 Job(s) 9659059. Script `speed_tests/mg_gpu_single_q64/s50_200.sbatch`.
+
+**Results:** [Sod with 50 scalars](#sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (L40S rows, 50 scalars column); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -3821,6 +3853,8 @@ cat speeds.txt
 
 Job(s) 9674624. Script `speed_tests/mg_cpu_double_q7/sodlast.sbatch`.
 
+**Results:** [Planar Sod](#planar-sod-400--400--800-128e8-cells-maxq-7) (CPU rows); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+
 **Input file(s)**
 
 `speed_tests/mg_cpu_double_q7/sodlast.dat`:
@@ -4015,6 +4049,8 @@ cat speeds.txt
 ### A18. One GPU, planar Sod, single, MAXQ 7
 
 Job(s) 9674625. Script `speed_tests/mg_gpu_single_q7/sodlast.sbatch`.
+
+**Results:** [Planar Sod](#planar-sod-400--400--800-128e8-cells-maxq-7) (L40S row); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
