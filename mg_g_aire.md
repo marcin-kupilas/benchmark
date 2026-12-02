@@ -6,6 +6,8 @@ GPUs, measured 24–27 Nov 2026. The test is the one used for the speed slide in
 
 Speeds are in **cell updates per second**: cells × time steps ÷ wall-clock time.
 
+2026-12-02: speed_tests reorganised into <machine>/setup/<build> and <machine>/output/<build>; scripts renamed aire_*.sbatch.
+
 ## Contents
 
 - [List of tables](#list-of-tables)
@@ -350,14 +352,17 @@ z = 50, so the shock runs up and the rarefaction runs down **across** the slab b
 
 ### 1.7 Tests
 
-**Where they are.** All test scripts, inputs and results are in `glob/speed_tests/` (moved there on
-30 Nov). Each folder there is named after the build its tests use. The programs stay in the build
-folders (`glob/<same name>/bin/`), so `speed_tests/mg_gpu_single_q7/` holds the tests of
+**Where they are.** All test scripts, inputs and results are in `glob/speed_tests/aire/` (moved to
+`glob/speed_tests/` on 30 Nov, and split by machine on 2 Dec). `aire/setup/<build>/` holds the
+scripts (`aire_*.sbatch`) and inputs (`.dat`); `aire/output/<build>/` holds each job's results and
+Slurm log. `<build>` is named after the build the tests use. The programs stay in the build folders
+(`glob/<same name>/bin/`), so `speed_tests/aire/setup/mg_gpu_single_q7/` holds the tests of
 `glob/mg_gpu_single_q7/bin/mg_g_gpus`.
 
-**Running a test.** `cd glob/speed_tests/<folder>` and `sbatch <script>.sbatch`. Each job makes
-`run_<job number>/` in that folder, with the mg_g output, `machine.txt` (the node and its CPU or
-card) and a summary `speeds.txt`. The Slurm log is `<name>_<job number>.log`.
+**Running a test.** `cd glob/speed_tests/aire/setup/<folder>` and `sbatch aire_<script>.sbatch`. The
+scripts take their paths from `calcs/env.sh`. Each job makes `run_<job number>/` in
+`speed_tests/aire/output/<folder>/`, with the mg_g output, `machine.txt` (the node and its CPU or
+card) and a summary `speeds.txt`. The Slurm log `<name>_<job number>.log` goes in the same folder.
 
 **MPI settings on Aire.** Open MPI's default network library (Omni-Path, PSM2) crashed, both inside a
 node and between nodes. Inside a node the runs use shared memory (`--mca pml ob1 --mca btl self,sm`),
@@ -366,30 +371,30 @@ and between nodes plain TCP (`--mca pml ob1 --mca btl self,sm,tcp`). Processes a
 
 <a id="table-7"></a>**Table 7.** All test cases (the inputs, build and script of each are in the [Appendix](#appendix-a-inputs-builds-and-scripts-of-each-case))
 
-| Folder in `speed_tests/` | Script | Problem | How it runs | Jobs |
+| Folder in `speed_tests/aire/setup/` | Script | Problem | How it runs | Jobs |
 |---|---|---|---|---|
-| `mg_cpu_double`, `mg_cpu_double_q7` | `cpu_scaling.sbatch` | spherical Sod, $100^3$, $200^3$, $400^3$ | one MPI job on 1–168 cores of one node | 9624248 (MAXQ 12), 9624288 (MAXQ 7) |
-| `mg_cpu_double`, `mg_cpu_double_q7` | `independent.sbatch` | spherical Sod, $100^3$ | 1–168 separate 1-core jobs at once, job j on core j | 9624249, 9624289 |
-| `mg_cpu_double` | `one_core_400.sbatch` | spherical Sod, $400^3$ | 1 core | 9627465 |
-| `mg_gpu_double`, `mg_gpu_single` and their `_q7` | `gpu_speed.sbatch` | spherical Sod, $100^3$ and $200^3$ | 1 card, 4 cores | 9624225, 9624226, 9624290, 9624291 |
-| `mg_gpu_double`, `mg_gpu_single` | `gpu_400.sbatch` | spherical Sod, $400^3$ | 1 card, 1 core | 9627466, 9627467 |
-| `mg_gpu_double_q7`, `mg_gpu_single_q7` | `mgpu_630.sbatch` | spherical Sod, $630^3$ | 2 GPU nodes × 3 cards, 1 core per card | 9637624, 9637625 (first tries 9628966, 9628974 failed) |
-| `mg_gpu_single_q7` | `mgpu2_630.sbatch` | spherical Sod, $630^3$ | 2 GPU nodes × 1 card | 9657388 |
-| `mg_gpu_double_q7` | `mgpu2_630.sbatch` | spherical Sod, $630^3$, double | 2 GPU nodes × 1 card | not run (may not fit on the cards) |
-| `mg_cpu_double_q64` | `s50_200.sbatch` | spherical Sod + 50 scalars, $200^3$ | 8, 16, 32, 64 cores, one run after another, on a booked whole node | 9659058 |
-| `mg_gpu_single_q64` | `s50_200.sbatch` | spherical Sod + 50 scalars, $200^3$ | 1 card, 1 core; single then double | 9659059 |
-| `mg_cpu_double_q7` | `sodlast.sbatch` | planar Sod, 400 × 400 × 800 | 8, 16, 32, 64, 128 cores, one run after another, on a booked whole node | 9674624 |
-| `mg_gpu_single_q7` | `sodlast.sbatch` | planar Sod, 400 × 400 × 800 | 1 card, 1 core, single | 9674625 |
+| `mg_cpu_double`, `mg_cpu_double_q7` | `aire_cpu_scaling.sbatch` | spherical Sod, $100^3$, $200^3$, $400^3$ | one MPI job on 1–168 cores of one node | 9624248 (MAXQ 12), 9624288 (MAXQ 7) |
+| `mg_cpu_double`, `mg_cpu_double_q7` | `aire_independent.sbatch` | spherical Sod, $100^3$ | 1–168 separate 1-core jobs at once, job j on core j | 9624249, 9624289 |
+| `mg_cpu_double` | `aire_one_core_400.sbatch` | spherical Sod, $400^3$ | 1 core | 9627465 |
+| `mg_gpu_double`, `mg_gpu_single` and their `_q7` | `aire_gpu_speed.sbatch` | spherical Sod, $100^3$ and $200^3$ | 1 card, 4 cores | 9624225, 9624226, 9624290, 9624291 |
+| `mg_gpu_double`, `mg_gpu_single` | `aire_gpu_400.sbatch` | spherical Sod, $400^3$ | 1 card, 1 core | 9627466, 9627467 |
+| `mg_gpu_double_q7`, `mg_gpu_single_q7` | `aire_mgpu_630.sbatch` | spherical Sod, $630^3$ | 2 GPU nodes × 3 cards, 1 core per card | 9637624, 9637625 (first tries 9628966, 9628974 failed) |
+| `mg_gpu_single_q7` | `aire_mgpu2_630.sbatch` | spherical Sod, $630^3$ | 2 GPU nodes × 1 card | 9657388 |
+| `mg_gpu_double_q7` | `aire_mgpu2_630.sbatch` | spherical Sod, $630^3$, double | 2 GPU nodes × 1 card | not run (may not fit on the cards) |
+| `mg_cpu_double_q64` | `aire_s50_200.sbatch` | spherical Sod + 50 scalars, $200^3$ | 8, 16, 32, 64 cores, one run after another, on a booked whole node | 9659058 |
+| `mg_gpu_single_q64` | `aire_s50_200.sbatch` | spherical Sod + 50 scalars, $200^3$ | 1 card, 1 core; single then double | 9659059 |
+| `mg_cpu_double_q7` | `aire_sodlast.sbatch` | planar Sod, 400 × 400 × 800 | 8, 16, 32, 64, 128 cores, one run after another, on a booked whole node | 9674624 |
+| `mg_gpu_single_q7` | `aire_sodlast.sbatch` | planar Sod, 400 × 400 × 800 | 1 card, 1 core, single | 9674625 |
 
 <a id="table-8"></a>**Table 8.** Input files
 
 | File | Problem |
 |---|---|
 | `glob/mg_g/test_glob/sod3.dat`, `sod3b.dat` | spherical Sod (`CASE CIRCLE`, radius 1) on $[0,2]^3$, $100^3$ and $200^3$, symmetric at 0 and free at 2 |
-| `speed_tests/mg_cpu_double/sod3c.dat` (also in `mg_cpu_double_q7/`) | the same, $400^3$ |
-| `speed_tests/mg_gpu_single_q7/sod3f.dat` | the same, $630^3$ |
-| `speed_tests/mg_cpu_double_q64/sod3s50.dat` | the same, $200^3$, carrying 50 advected scalars (`CASE SCALAR`, `SCALARS 50 ADVECT 50`; needs MAXQ 64) |
-| `speed_tests/mg_cpu_double_q7/sodlast.dat` | planar Sod (`CASE SODLAST`): x and y from −25 to 25, z from 0 to 100, 400 × 400 × 800 cells of 0.125, interface at z = 50, outflow (`FREE`) on every face. z is listed last, so the processes get slabs of x–y planes and the waves cross them |
+| `speed_tests/aire/setup/mg_cpu_double/sod3c.dat` (also in `mg_cpu_double_q7/`) | the same, $400^3$ |
+| `speed_tests/aire/setup/mg_gpu_single_q7/sod3f.dat` | the same, $630^3$ |
+| `speed_tests/aire/setup/mg_cpu_double_q64/sod3s50.dat` | the same, $200^3$, carrying 50 advected scalars (`CASE SCALAR`, `SCALARS 50 ADVECT 50`; needs MAXQ 64) |
+| `speed_tests/aire/setup/mg_cpu_double_q7/sodlast.dat` | planar Sod (`CASE SODLAST`): x and y from −25 to 25, z from 0 to 100, 400 × 400 × 800 cells of 0.125, interface at z = 50, outflow (`FREE`) on every face. z is listed last, so the processes get slabs of x–y planes and the waves cross them |
 
 All use `god` (the Godunov solver), `nowellbal`, `cn 0.3` and one level (`refcrit -1`, `derefcrit 0`).
 
@@ -599,7 +604,7 @@ of a folder; only the mg_g source changed between builds (see "Programs").
 
 ### A1. CPU, one MPI job, MAXQ 12
 
-Job(s) 9624248. Script `speed_tests/mg_cpu_double/cpu_scaling.sbatch`.
+Job(s) 9624248. Script `speed_tests/aire/setup/mg_cpu_double/aire_cpu_scaling.sbatch`.
 
 **Results:** [Table 9 (2.1)](#21-cpu-one-job-over-more-cores-double-precision) (MAXQ 12 columns); [Table 13 (2.5)](#25-sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (plain Sod column, CPU rows); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
@@ -657,7 +662,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-`speed_tests/mg_cpu_double/sod3c.dat`:
+`speed_tests/aire/setup/mg_cpu_double/sod3c.dat`:
 
 ```
 rtol 0.01
@@ -690,7 +695,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -741,7 +750,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 set -e
 
 # the glob directory
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 
 # load the compilers and MPI (the same module is used to run)
 module purge
@@ -774,25 +785,31 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --exclusive                 # no other jobs on the node, so timings are clean
 #SBATCH --mem=0                     # all of the node's memory
 #SBATCH --time=02:00:00             # time limit
-#SBATCH --output=scaling_%j.log     # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_cpu_double/scaling_%j.log     # log file; %j is replaced by the job number
 
 # CPU scaling test: 3D Sod on uniform 100^3, 200^3 and 400^3 grids (amr.pdf speed slide).
-# Run from glob/speed_tests/mg_cpu_double:  sbatch cpu_scaling.sbatch
+# Run from glob/speed_tests/aire/setup/mg_cpu_double:  sbatch aire_cpu_scaling.sbatch
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load the MPI that mg_g was built with
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
 # full path of the mg_g binary (made by build.sh)
-BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_cpu_double/bin/mg_g
+BIN="$PATH_TO_REPO/glob/mg_cpu_double/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_$SLURM_JOB_ID
 mkdir $RUN
 cd $RUN
 
 # copy in the three Sod input files: 100^3, 200^3 (from mg_g/test_glob) and 400^3 (from this folder)
-cp /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3.dat /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3b.dat ../sod3c.dat .
+cp "$PATH_TO_INPUT_DATA"/sod3.dat "$PATH_TO_INPUT_DATA"/sod3b.dat "$SLURM_SUBMIT_DIR"/sod3c.dat .
 
 # record which node the job ran on and its CPU
 hostname > machine.txt
@@ -851,7 +868,7 @@ cat speeds.txt
 
 ### A2. CPU, one MPI job, MAXQ 7
 
-Job(s) 9624288. Script `speed_tests/mg_cpu_double_q7/cpu_scaling.sbatch`.
+Job(s) 9624288. Script `speed_tests/aire/setup/mg_cpu_double_q7/aire_cpu_scaling.sbatch`.
 
 **Results:** [Table 9 (2.1)](#21-cpu-one-job-over-more-cores-double-precision) (MAXQ 7 columns); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
@@ -909,7 +926,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-`speed_tests/mg_cpu_double/sod3c.dat`:
+`speed_tests/aire/setup/mg_cpu_double/sod3c.dat`:
 
 ```
 rtol 0.01
@@ -942,7 +959,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -992,7 +1013,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 # Run:  bash build.sh   (on the login node; takes about a minute)
 
 # the glob directory and this folder
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 HERE=$G/mg_cpu_double_q7
 
 # load the compilers and MPI (the same module is used to run)
@@ -1041,25 +1064,31 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --exclusive                 # no other jobs on the node, so timings are clean
 #SBATCH --mem=0                     # all of the node's memory
 #SBATCH --time=02:00:00             # time limit
-#SBATCH --output=scaling_%j.log     # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_cpu_double_q7/scaling_%j.log     # log file; %j is replaced by the job number
 
 # CPU scaling test: 3D Sod on uniform 100^3, 200^3 and 400^3 grids (amr.pdf speed slide).
-# Run from glob/speed_tests/mg_cpu_double_q7:  sbatch cpu_scaling.sbatch
+# Run from glob/speed_tests/aire/setup/mg_cpu_double_q7:  sbatch aire_cpu_scaling.sbatch
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load the MPI that mg_g was built with
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
 # full path of the mg_g binary (made by build.sh)
-BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_cpu_double_q7/bin/mg_g
+BIN="$PATH_TO_REPO/glob/mg_cpu_double_q7/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_$SLURM_JOB_ID
 mkdir $RUN
 cd $RUN
 
 # copy in the three Sod input files: 100^3, 200^3 (from mg_g/test_glob) and 400^3 (from this folder)
-cp /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3.dat /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3b.dat ../sod3c.dat .
+cp "$PATH_TO_INPUT_DATA"/sod3.dat "$PATH_TO_INPUT_DATA"/sod3b.dat "$SLURM_SUBMIT_DIR"/sod3c.dat .
 
 # record which node the job ran on and its CPU
 hostname > machine.txt
@@ -1118,7 +1147,7 @@ cat speeds.txt
 
 ### A3. CPU, separate 1-core jobs, MAXQ 12
 
-Job(s) 9624249. Script `speed_tests/mg_cpu_double/independent.sbatch`.
+Job(s) 9624249. Script `speed_tests/aire/setup/mg_cpu_double/aire_independent.sbatch`.
 
 **Results:** [Table 10 (2.2)](#22-cpu-many-separate-1-core-jobs-at-once-1003-double) (MAXQ 12 columns); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
@@ -1157,7 +1186,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -1208,7 +1241,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 set -e
 
 # the glob directory
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 
 # load the compilers and MPI (the same module is used to run)
 module purge
@@ -1241,26 +1276,32 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --exclusive                 # no other jobs on the node, so timings are clean
 #SBATCH --mem=0                     # all of the node's memory
 #SBATCH --time=01:00:00             # time limit
-#SBATCH --output=indep_%j.log       # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_cpu_double/indep_%j.log       # log file; %j is replaced by the job number
 
 # Memory bandwidth test: N separate 1-core runs of the 100^3 Sod case at the same time.
 # If each run gets slower as N grows, they are sharing the memory bandwidth.
-# Run from glob/speed_tests/mg_cpu_double:  sbatch independent.sbatch
+# Run from glob/speed_tests/aire/setup/mg_cpu_double:  sbatch aire_independent.sbatch
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load the MPI that mg_g was built with
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
 # full path of the mg_g binary (made by build.sh)
-BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_cpu_double/bin/mg_g
+BIN="$PATH_TO_REPO/glob/mg_cpu_double/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_${SLURM_JOB_ID}_ind
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_${SLURM_JOB_ID}_ind
 mkdir $RUN
 cd $RUN
 
 # copy in the 100^3 Sod input file
-cp /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3.dat .
+cp "$PATH_TO_INPUT_DATA"/sod3.dat .
 
 # write the commands mg_g reads: load the case, march 3 (settle), march 20 (timed), quit
 printf '$read sod3\nmarch 3\nmarch 20\nq\n' > s100.in
@@ -1296,7 +1337,7 @@ cat speeds.txt
 
 ### A4. CPU, separate 1-core jobs, MAXQ 7
 
-Job(s) 9624289. Script `speed_tests/mg_cpu_double_q7/independent.sbatch`.
+Job(s) 9624289. Script `speed_tests/aire/setup/mg_cpu_double_q7/aire_independent.sbatch`.
 
 **Results:** [Table 10 (2.2)](#22-cpu-many-separate-1-core-jobs-at-once-1003-double) (MAXQ 7 columns)
 
@@ -1335,7 +1376,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -1385,7 +1430,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 # Run:  bash build.sh   (on the login node; takes about a minute)
 
 # the glob directory and this folder
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 HERE=$G/mg_cpu_double_q7
 
 # load the compilers and MPI (the same module is used to run)
@@ -1434,26 +1481,32 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --exclusive                 # no other jobs on the node, so timings are clean
 #SBATCH --mem=0                     # all of the node's memory
 #SBATCH --time=01:00:00             # time limit
-#SBATCH --output=indep_%j.log       # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_cpu_double_q7/indep_%j.log       # log file; %j is replaced by the job number
 
 # Memory bandwidth test: N separate 1-core runs of the 100^3 Sod case at the same time.
 # If each run gets slower as N grows, they are sharing the memory bandwidth.
-# Run from glob/speed_tests/mg_cpu_double_q7:  sbatch independent.sbatch
+# Run from glob/speed_tests/aire/setup/mg_cpu_double_q7:  sbatch aire_independent.sbatch
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load the MPI that mg_g was built with
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
 # full path of the mg_g binary (made by build.sh)
-BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_cpu_double_q7/bin/mg_g
+BIN="$PATH_TO_REPO/glob/mg_cpu_double_q7/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_${SLURM_JOB_ID}_ind
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_${SLURM_JOB_ID}_ind
 mkdir $RUN
 cd $RUN
 
 # copy in the 100^3 Sod input file
-cp /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3.dat .
+cp "$PATH_TO_INPUT_DATA"/sod3.dat .
 
 # write the commands mg_g reads: load the case, march 3 (settle), march 20 (timed), quit
 printf '$read sod3\nmarch 3\nmarch 20\nq\n' > s100.in
@@ -1489,13 +1542,13 @@ cat speeds.txt
 
 ### A5. CPU, one core, $400^3$, MAXQ 12
 
-Job(s) 9627465. Script `speed_tests/mg_cpu_double/one_core_400.sbatch`.
+Job(s) 9627465. Script `speed_tests/aire/setup/mg_cpu_double/aire_one_core_400.sbatch`.
 
 **Results:** [Table 9 (2.1)](#21-cpu-one-job-over-more-cores-double-precision) ($400^3$ MAXQ 12, 1 process, marked *)
 
 **Input file(s)**
 
-`speed_tests/mg_cpu_double/sod3c.dat`:
+`speed_tests/aire/setup/mg_cpu_double/sod3c.dat`:
 
 ```
 rtol 0.01
@@ -1528,7 +1581,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -1579,7 +1636,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 set -e
 
 # the glob directory
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 
 # load the compilers and MPI (the same module is used to run)
 module purge
@@ -1612,27 +1671,33 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --exclusive                 # no other jobs on the node, so the one core has the memory to itself
 #SBATCH --mem=0                     # all of the node's memory (400^3 needs about 110 GB on one process)
 #SBATCH --time=02:00:00             # time limit (expected about 25 min)
-#SBATCH --output=one_core_400_%j.log  # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_cpu_double/one_core_400_%j.log  # log file; %j is replaced by the job number
 
 # CPU test, DOUBLE precision: 3D Sod on a uniform 400^3 grid on ONE core.
-# Run from glob/speed_tests/mg_cpu_double:  sbatch one_core_400.sbatch
-# Same steps as cpu_scaling.sbatch: march 3 (settle), march 20 (timed);
+# Run from glob/speed_tests/aire/setup/mg_cpu_double:  sbatch aire_one_core_400.sbatch
+# Same steps as aire_cpu_scaling.sbatch: march 3 (settle), march 20 (timed);
 # the speed is the last "wall clock speed" line (cell updates per second).
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load the MPI that mg_g was built with
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
 # full path of the mg_g binary (made by build.sh)
-BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_cpu_double/bin/mg_g
+BIN="$PATH_TO_REPO/glob/mg_cpu_double/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_$SLURM_JOB_ID
 mkdir $RUN
 cd $RUN
 
 # copy in the 400^3 Sod input file (kept in this folder)
-cp ../sod3c.dat .
+cp "$SLURM_SUBMIT_DIR"/sod3c.dat .
 
 # record which node the job ran on and its CPU
 hostname > machine.txt
@@ -1642,7 +1707,7 @@ lscpu >> machine.txt
 printf '$read sod3c\nnorepart\nmarch 3\nmarch 20\nq\n' > s400.in
 
 # run on one process, fixed to one core
-# (shared-memory MPI settings as in cpu_scaling.sbatch)
+# (shared-memory MPI settings as in aire_cpu_scaling.sbatch)
 mpirun --mca pml ob1 --mca btl self,sm --bind-to core -np 1 $BIN < s400.in > s400_np1.out
 
 # put the speed of the timed march into speeds.txt and show it in the log
@@ -1653,7 +1718,7 @@ cat speeds.txt
 
 ### A6. One GPU, double, MAXQ 12, $100^3$ and $200^3$
 
-Job(s) 9624225. Script `speed_tests/mg_gpu_double/gpu_speed.sbatch`.
+Job(s) 9624225. Script `speed_tests/aire/setup/mg_gpu_double/aire_gpu_speed.sbatch`.
 
 **Results:** [Table 11 (2.3)](#23-gpu-one-l40s-and-one-core) (double, MAXQ 12, $100^3$ and $200^3$); [Table 13 (2.5)](#25-sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (plain Sod column, double); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
@@ -1718,7 +1783,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -1769,7 +1838,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 set -e
 
 # the glob directory
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 
 # load the compilers, MPI and CUDA (the same module is used to run)
 module purge
@@ -1803,15 +1874,19 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --cpus-per-task=4           # a few CPU cores for the host side
 #SBATCH --mem=128G                  # host memory: the host holds a copy of the whole grid
 #SBATCH --time=01:00:00             # time limit
-#SBATCH --output=gpu_%j.log         # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_gpu_double/gpu_%j.log         # log file; %j is replaced by the job number
 
 # GPU speed test, DOUBLE precision on the card: 3D Sod on a uniform 100^3 and 200^3 grid, one L40S.
-# Run from glob/speed_tests/mg_gpu_double:  sbatch gpu_speed.sbatch
+# Run from glob/speed_tests/aire/setup/mg_gpu_double:  sbatch aire_gpu_speed.sbatch
 #
 # Each march copies the grid to the card and back, which is a fixed cost, so two marches
 # are timed and subtracted (global.tex, "Timing"):
 #   per step speed = 100 x cells / (time of march 110 - time of march 10)
 # with cells = 1e6 for 100^3 and 8e6 for 200^3.  The times are the "that took" lines.
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load MPI and CUDA
 module purge
@@ -1819,15 +1894,17 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by build.sh)
-BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_double/bin/mg_g_gpu
+BIN="$PATH_TO_REPO/glob/mg_gpu_double/bin/mg_g_gpu"
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_$SLURM_JOB_ID
 mkdir $RUN
 cd $RUN
 
 # copy in the two Sod input files (100^3 and 200^3)
-cp /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3.dat /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3b.dat .
+cp "$PATH_TO_INPUT_DATA"/sod3.dat "$PATH_TO_INPUT_DATA"/sod3b.dat .
 
 # record which node and which card the job ran on
 hostname > machine.txt
@@ -1861,7 +1938,7 @@ cat speeds.txt
 
 ### A7. One GPU, single, MAXQ 12, $100^3$ and $200^3$
 
-Job(s) 9624226. Script `speed_tests/mg_gpu_single/gpu_speed.sbatch`.
+Job(s) 9624226. Script `speed_tests/aire/setup/mg_gpu_single/aire_gpu_speed.sbatch`.
 
 **Results:** [Table 11 (2.3)](#23-gpu-one-l40s-and-one-core) (single, MAXQ 12, $100^3$ and $200^3$); [Table 13 (2.5)](#25-sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (plain Sod column, single); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
@@ -1926,7 +2003,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -1978,7 +2059,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 set -e
 
 # the glob directory
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 
 # load the compilers, MPI and CUDA (the same module is used to run)
 module purge
@@ -2012,15 +2095,19 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --cpus-per-task=4           # a few CPU cores for the host side
 #SBATCH --mem=128G                  # host memory: the host holds a copy of the whole grid
 #SBATCH --time=01:00:00             # time limit
-#SBATCH --output=gpu_%j.log         # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_gpu_single/gpu_%j.log         # log file; %j is replaced by the job number
 
 # GPU speed test, SINGLE precision on the card: 3D Sod on a uniform 100^3 and 200^3 grid, one L40S.
-# Run from glob/speed_tests/mg_gpu_single:  sbatch gpu_speed.sbatch
+# Run from glob/speed_tests/aire/setup/mg_gpu_single:  sbatch aire_gpu_speed.sbatch
 #
 # Each march copies the grid to the card and back, which is a fixed cost, so two marches
 # are timed and subtracted (global.tex, "Timing"):
 #   per step speed = 100 x cells / (time of march 110 - time of march 10)
 # with cells = 1e6 for 100^3 and 8e6 for 200^3.  The times are the "that took" lines.
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load MPI and CUDA
 module purge
@@ -2028,15 +2115,17 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by build.sh)
-BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_single/bin/mg_g_gpus
+BIN="$PATH_TO_REPO/glob/mg_gpu_single/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_$SLURM_JOB_ID
 mkdir $RUN
 cd $RUN
 
 # copy in the two Sod input files (100^3 and 200^3)
-cp /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3.dat /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3b.dat .
+cp "$PATH_TO_INPUT_DATA"/sod3.dat "$PATH_TO_INPUT_DATA"/sod3b.dat .
 
 # record which node and which card the job ran on
 hostname > machine.txt
@@ -2070,7 +2159,7 @@ cat speeds.txt
 
 ### A8. One GPU, double, MAXQ 7, $100^3$ and $200^3$
 
-Job(s) 9624290. Script `speed_tests/mg_gpu_double_q7/gpu_speed.sbatch`.
+Job(s) 9624290. Script `speed_tests/aire/setup/mg_gpu_double_q7/aire_gpu_speed.sbatch`.
 
 **Results:** [Table 11 (2.3)](#23-gpu-one-l40s-and-one-core) (double, MAXQ 7); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
@@ -2135,7 +2224,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -2185,7 +2278,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 # Run:  bash build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 HERE=$G/mg_gpu_double_q7
 
 # load the compilers and MPI (the same module is used to run)
@@ -2235,15 +2330,19 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --cpus-per-task=4           # a few CPU cores for the host side
 #SBATCH --mem=128G                  # host memory: the host holds a copy of the whole grid
 #SBATCH --time=01:00:00             # time limit
-#SBATCH --output=gpu_%j.log         # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_gpu_double_q7/gpu_%j.log         # log file; %j is replaced by the job number
 
 # GPU speed test, DOUBLE precision on the card: 3D Sod on a uniform 100^3 and 200^3 grid, one L40S.
-# Run from glob/speed_tests/mg_gpu_double_q7:  sbatch gpu_speed.sbatch
+# Run from glob/speed_tests/aire/setup/mg_gpu_double_q7:  sbatch aire_gpu_speed.sbatch
 #
 # Each march copies the grid to the card and back, which is a fixed cost, so two marches
 # are timed and subtracted (global.tex, "Timing"):
 #   per step speed = 100 x cells / (time of march 110 - time of march 10)
 # with cells = 1e6 for 100^3 and 8e6 for 200^3.  The times are the "that took" lines.
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load MPI and CUDA
 module purge
@@ -2251,15 +2350,17 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by build.sh)
-BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_double_q7/bin/mg_g_gpu
+BIN="$PATH_TO_REPO/glob/mg_gpu_double_q7/bin/mg_g_gpu"
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_$SLURM_JOB_ID
 mkdir $RUN
 cd $RUN
 
 # copy in the two Sod input files (100^3 and 200^3)
-cp /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3.dat /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3b.dat .
+cp "$PATH_TO_INPUT_DATA"/sod3.dat "$PATH_TO_INPUT_DATA"/sod3b.dat .
 
 # record which node and which card the job ran on
 hostname > machine.txt
@@ -2293,7 +2394,7 @@ cat speeds.txt
 
 ### A9. One GPU, single, MAXQ 7, $100^3$ and $200^3$
 
-Job(s) 9624291. Script `speed_tests/mg_gpu_single_q7/gpu_speed.sbatch`.
+Job(s) 9624291. Script `speed_tests/aire/setup/mg_gpu_single_q7/aire_gpu_speed.sbatch`.
 
 **Results:** [Table 11 (2.3)](#23-gpu-one-l40s-and-one-core) (single, MAXQ 7); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
@@ -2358,7 +2459,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -2408,7 +2513,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 # Run:  bash build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 HERE=$G/mg_gpu_single_q7
 
 # load the compilers and MPI (the same module is used to run)
@@ -2458,15 +2565,19 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --cpus-per-task=4           # a few CPU cores for the host side
 #SBATCH --mem=128G                  # host memory: the host holds a copy of the whole grid
 #SBATCH --time=01:00:00             # time limit
-#SBATCH --output=gpu_%j.log         # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_gpu_single_q7/gpu_%j.log         # log file; %j is replaced by the job number
 
 # GPU speed test, SINGLE precision on the card: 3D Sod on a uniform 100^3 and 200^3 grid, one L40S.
-# Run from glob/speed_tests/mg_gpu_single_q7:  sbatch gpu_speed.sbatch
+# Run from glob/speed_tests/aire/setup/mg_gpu_single_q7:  sbatch aire_gpu_speed.sbatch
 #
 # Each march copies the grid to the card and back, which is a fixed cost, so two marches
 # are timed and subtracted (global.tex, "Timing"):
 #   per step speed = 100 x cells / (time of march 110 - time of march 10)
 # with cells = 1e6 for 100^3 and 8e6 for 200^3.  The times are the "that took" lines.
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load MPI and CUDA
 module purge
@@ -2474,15 +2585,17 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by build.sh)
-BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_single_q7/bin/mg_g_gpus
+BIN="$PATH_TO_REPO/glob/mg_gpu_single_q7/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_$SLURM_JOB_ID
 mkdir $RUN
 cd $RUN
 
 # copy in the two Sod input files (100^3 and 200^3)
-cp /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3.dat /mnt/scratch/phymku/github_repositories/calcs/glob/mg_g/test_glob/sod3b.dat .
+cp "$PATH_TO_INPUT_DATA"/sod3.dat "$PATH_TO_INPUT_DATA"/sod3b.dat .
 
 # record which node and which card the job ran on
 hostname > machine.txt
@@ -2516,13 +2629,13 @@ cat speeds.txt
 
 ### A10. One GPU, double, MAXQ 12, $400^3$
 
-Job(s) 9627466. Script `speed_tests/mg_gpu_double/gpu_400.sbatch`.
+Job(s) 9627466. Script `speed_tests/aire/setup/mg_gpu_double/aire_gpu_400.sbatch`.
 
 **Results:** [Table 11 (2.3)](#23-gpu-one-l40s-and-one-core) (double, MAXQ 12, $400^3$); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
-`speed_tests/mg_cpu_double/sod3c.dat`:
+`speed_tests/aire/setup/mg_cpu_double/sod3c.dat`:
 
 ```
 rtol 0.01
@@ -2555,7 +2668,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -2606,7 +2723,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 set -e
 
 # the glob directory
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 
 # load the compilers, MPI and CUDA (the same module is used to run)
 module purge
@@ -2640,14 +2759,18 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --cpus-per-task=1           # one CPU core for the host side
 #SBATCH --mem=200G                  # host memory: the host holds the whole 400^3 grid (about 110 GB)
 #SBATCH --time=01:00:00             # time limit
-#SBATCH --output=gpu_400_%j.log     # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_gpu_double/gpu_400_%j.log     # log file; %j is replaced by the job number
 
 # GPU speed test, DOUBLE precision on the card: 3D Sod on a uniform 400^3 grid, one L40S, one core.
-# Run from glob/speed_tests/mg_gpu_double:  sbatch gpu_400.sbatch
+# Run from glob/speed_tests/aire/setup/mg_gpu_double:  sbatch aire_gpu_400.sbatch
 #
-# Timing as in gpu_speed.sbatch:
+# Timing as in aire_gpu_speed.sbatch:
 #   per step speed = 100 x cells / (time of march 110 - time of march 10), cells = 6.4e7.
 # On the card 400^3 needs about 340 bytes x 6.4e7 = 22 GB, so it fits in the L40S's 45 GB.
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load MPI and CUDA
 module purge
@@ -2655,15 +2778,17 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by build.sh)
-BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_double/bin/mg_g_gpu
+BIN="$PATH_TO_REPO/glob/mg_gpu_double/bin/mg_g_gpu"
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_$SLURM_JOB_ID
 mkdir $RUN
 cd $RUN
 
 # copy in the 400^3 Sod input file (kept in the CPU folder)
-cp ../../mg_cpu_double/sod3c.dat .
+cp "$SLURM_SUBMIT_DIR"/../mg_cpu_double/sod3c.dat .
 
 # record which node and which card the job ran on
 hostname > machine.txt
@@ -2684,13 +2809,13 @@ cat speeds.txt
 
 ### A11. One GPU, single, MAXQ 12, $400^3$
 
-Job(s) 9627467. Script `speed_tests/mg_gpu_single/gpu_400.sbatch`.
+Job(s) 9627467. Script `speed_tests/aire/setup/mg_gpu_single/aire_gpu_400.sbatch`.
 
 **Results:** [Table 11 (2.3)](#23-gpu-one-l40s-and-one-core) (single, MAXQ 12, $400^3$); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
-`speed_tests/mg_cpu_double/sod3c.dat`:
+`speed_tests/aire/setup/mg_cpu_double/sod3c.dat`:
 
 ```
 rtol 0.01
@@ -2723,7 +2848,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -2775,7 +2904,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 set -e
 
 # the glob directory
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 
 # load the compilers, MPI and CUDA (the same module is used to run)
 module purge
@@ -2809,14 +2940,18 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --cpus-per-task=1           # one CPU core for the host side
 #SBATCH --mem=200G                  # host memory: the host holds the whole 400^3 grid (about 110 GB)
 #SBATCH --time=01:00:00             # time limit
-#SBATCH --output=gpu_400_%j.log     # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_gpu_single/gpu_400_%j.log     # log file; %j is replaced by the job number
 
 # GPU speed test, SINGLE precision on the card: 3D Sod on a uniform 400^3 grid, one L40S, one core.
-# Run from glob/speed_tests/mg_gpu_single:  sbatch gpu_400.sbatch
+# Run from glob/speed_tests/aire/setup/mg_gpu_single:  sbatch aire_gpu_400.sbatch
 #
-# Timing as in gpu_speed.sbatch:
+# Timing as in aire_gpu_speed.sbatch:
 #   per step speed = 100 x cells / (time of march 110 - time of march 10), cells = 6.4e7.
 # On the card 400^3 needs about 340 bytes x 6.4e7 = 22 GB, so it fits in the L40S's 45 GB.
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load MPI and CUDA
 module purge
@@ -2824,15 +2959,17 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by build.sh)
-BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_single/bin/mg_g_gpus
+BIN="$PATH_TO_REPO/glob/mg_gpu_single/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_$SLURM_JOB_ID
 mkdir $RUN
 cd $RUN
 
 # copy in the 400^3 Sod input file (kept in the CPU folder)
-cp ../../mg_cpu_double/sod3c.dat .
+cp "$SLURM_SUBMIT_DIR"/../mg_cpu_double/sod3c.dat .
 
 # record which node and which card the job ran on
 hostname > machine.txt
@@ -2853,13 +2990,13 @@ cat speeds.txt
 
 ### A12. 6 GPUs on 2 nodes, double, MAXQ 7, $630^3$
 
-Job(s) 9637625. Script `speed_tests/mg_gpu_double_q7/mgpu_630.sbatch`.
+Job(s) 9637625. Script `speed_tests/aire/setup/mg_gpu_double_q7/aire_mgpu_630.sbatch`.
 
 **Results:** [Table 12 (2.4)](#24-gpu-several-l40s-on-2-nodes-6303--25e8-cells-maxq-7-mpi-over-tcp) (6 cards, double); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
-`speed_tests/mg_gpu_single_q7/sod3f.dat`:
+`speed_tests/aire/setup/mg_gpu_single_q7/sod3f.dat`:
 
 ```
 rtol 0.01
@@ -2892,7 +3029,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -2942,7 +3083,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 # Run:  bash build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 HERE=$G/mg_gpu_double_q7
 
 # load the compilers and MPI (the same module is used to run)
@@ -2992,18 +3135,22 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --gres=gpu:3                # all three cards on each node
 #SBATCH --mem=240G                  # main memory per node: 630^3 at MAXQ 7 needs about 206 GB per node
 #SBATCH --time=01:00:00             # time limit
-#SBATCH --output=mgpu_630_%j.log    # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_gpu_double_q7/mgpu_630_%j.log    # log file; %j is replaced by the job number
 
 # GPU speed test, DOUBLE precision on the cards, MAXQ 7: 3D Sod on a uniform 630^3 grid
 # (2.5e8 cells), on 6 cards (2 nodes x 3 L40S), one process and one core per card.
-# Run from glob/speed_tests/mg_gpu_double_q7:  sbatch mgpu_630.sbatch
+# Run from glob/speed_tests/aire/setup/mg_gpu_double_q7:  sbatch aire_mgpu_630.sbatch
 #
 # Each process takes a slab of the Z planes (630/6 = 105 each) on its own card.
-# Timing as in gpu_speed.sbatch:
+# Timing as in aire_gpu_speed.sbatch:
 #   per step speed = 100 x cells / (time of march 110 - time of march 10), cells = 2.5e8.
 #
 # MPI: plain TCP between the nodes and shared memory inside a node (--mca pml ob1, btl self,sm,tcp).
 # Open MPI's default (the Omni-Path library, PSM2) crashed in set-up on 26 Nov (jobs 9628966/74).
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load MPI and CUDA
 module purge
@@ -3011,15 +3158,17 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by build.sh)
-BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_double_q7/bin/mg_g_gpu
+BIN="$PATH_TO_REPO/glob/mg_gpu_double_q7/bin/mg_g_gpu"
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_$SLURM_JOB_ID
 mkdir $RUN
 cd $RUN
 
 # copy in the 630^3 Sod input file (kept in mg_gpu_single_q7)
-cp ../../mg_gpu_single_q7/sod3f.dat .
+cp "$SLURM_SUBMIT_DIR"/../mg_gpu_single_q7/sod3f.dat .
 
 # record which nodes and cards the job ran on
 echo "nodes: $SLURM_JOB_NODELIST" > machine.txt
@@ -3040,13 +3189,13 @@ cat speeds.txt
 
 ### A13. 6 GPUs on 2 nodes, single, MAXQ 7, $630^3$
 
-Job(s) 9637624. Script `speed_tests/mg_gpu_single_q7/mgpu_630.sbatch`.
+Job(s) 9637624. Script `speed_tests/aire/setup/mg_gpu_single_q7/aire_mgpu_630.sbatch`.
 
 **Results:** [Table 12 (2.4)](#24-gpu-several-l40s-on-2-nodes-6303--25e8-cells-maxq-7-mpi-over-tcp) (6 cards, single); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
-`speed_tests/mg_gpu_single_q7/sod3f.dat`:
+`speed_tests/aire/setup/mg_gpu_single_q7/sod3f.dat`:
 
 ```
 rtol 0.01
@@ -3079,7 +3228,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -3129,7 +3282,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 # Run:  bash build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 HERE=$G/mg_gpu_single_q7
 
 # load the compilers and MPI (the same module is used to run)
@@ -3179,18 +3334,22 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --gres=gpu:3                # all three cards on each node
 #SBATCH --mem=240G                  # main memory per node: 630^3 at MAXQ 7 needs about 206 GB per node
 #SBATCH --time=01:00:00             # time limit
-#SBATCH --output=mgpu_630_%j.log    # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_gpu_single_q7/mgpu_630_%j.log    # log file; %j is replaced by the job number
 
 # GPU speed test, SINGLE precision on the cards, MAXQ 7: 3D Sod on a uniform 630^3 grid
 # (2.5e8 cells), on 6 cards (2 nodes x 3 L40S), one process and one core per card.
-# Run from glob/speed_tests/mg_gpu_single_q7:  sbatch mgpu_630.sbatch
+# Run from glob/speed_tests/aire/setup/mg_gpu_single_q7:  sbatch aire_mgpu_630.sbatch
 #
 # Each process takes a slab of the Z planes (630/6 = 105 each) on its own card.
-# Timing as in gpu_speed.sbatch:
+# Timing as in aire_gpu_speed.sbatch:
 #   per step speed = 100 x cells / (time of march 110 - time of march 10), cells = 2.5e8.
 #
 # MPI: plain TCP between the nodes and shared memory inside a node (--mca pml ob1, btl self,sm,tcp).
 # Open MPI's default (the Omni-Path library, PSM2) crashed in set-up on 26 Nov (jobs 9628966/74).
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load MPI and CUDA
 module purge
@@ -3198,15 +3357,17 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by build.sh)
-BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_single_q7/bin/mg_g_gpus
+BIN="$PATH_TO_REPO/glob/mg_gpu_single_q7/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_$SLURM_JOB_ID
 mkdir $RUN
 cd $RUN
 
 # copy in the 630^3 Sod input file (kept in mg_gpu_single_q7)
-cp ../../mg_gpu_single_q7/sod3f.dat .
+cp "$SLURM_SUBMIT_DIR"/../mg_gpu_single_q7/sod3f.dat .
 
 # record which nodes and cards the job ran on
 echo "nodes: $SLURM_JOB_NODELIST" > machine.txt
@@ -3227,13 +3388,13 @@ cat speeds.txt
 
 ### A14. 2 GPUs on 2 nodes, single, MAXQ 7, $630^3$
 
-Job(s) 9657388. Script `speed_tests/mg_gpu_single_q7/mgpu2_630.sbatch`.
+Job(s) 9657388. Script `speed_tests/aire/setup/mg_gpu_single_q7/aire_mgpu2_630.sbatch`.
 
 **Results:** [Table 12 (2.4)](#24-gpu-several-l40s-on-2-nodes-6303--25e8-cells-maxq-7-mpi-over-tcp) (2 cards, single); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
-`speed_tests/mg_gpu_single_q7/sod3f.dat`:
+`speed_tests/aire/setup/mg_gpu_single_q7/sod3f.dat`:
 
 ```
 rtol 0.01
@@ -3266,7 +3427,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -3316,7 +3481,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 # Run:  bash build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 HERE=$G/mg_gpu_single_q7
 
 # load the compilers and MPI (the same module is used to run)
@@ -3366,18 +3533,22 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --gres=gpu:1                # one card on each node
 #SBATCH --mem=240G                  # main memory per node: 630^3 at MAXQ 7 needs about 206 GB per node
 #SBATCH --time=01:00:00             # time limit
-#SBATCH --output=mgpu2_630_%j.log   # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_gpu_single_q7/mgpu2_630_%j.log   # log file; %j is replaced by the job number
 
 # GPU speed test, SINGLE precision on the cards, MAXQ 7: 3D Sod on a uniform 630^3 grid
 # (2.5e8 cells), on 2 cards (2 nodes x 1 L40S), one process and one core per card.
-# Run from glob/speed_tests/mg_gpu_single_q7:  sbatch mgpu2_630.sbatch
+# Run from glob/speed_tests/aire/setup/mg_gpu_single_q7:  sbatch aire_mgpu2_630.sbatch
 #
 # Each process takes a slab of the Z planes (630/2 = 315 each) on its own card.
-# Timing as in gpu_speed.sbatch:
+# Timing as in aire_gpu_speed.sbatch:
 #   per step speed = 100 x cells / (time of march 110 - time of march 10), cells = 2.5e8.
 #
 # MPI: plain TCP between the nodes and shared memory inside a node (--mca pml ob1, btl self,sm,tcp).
 # Open MPI's default (the Omni-Path library, PSM2) crashed in set-up on 26 Nov (jobs 9628966/74).
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load MPI and CUDA
 module purge
@@ -3385,15 +3556,17 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by build.sh)
-BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_single_q7/bin/mg_g_gpus
+BIN="$PATH_TO_REPO/glob/mg_gpu_single_q7/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_$SLURM_JOB_ID
 mkdir $RUN
 cd $RUN
 
 # copy in the 630^3 Sod input file (kept in mg_gpu_single_q7)
-cp ../../mg_gpu_single_q7/sod3f.dat .
+cp "$SLURM_SUBMIT_DIR"/../mg_gpu_single_q7/sod3f.dat .
 
 # record which nodes and cards the job ran on
 echo "nodes: $SLURM_JOB_NODELIST" > machine.txt
@@ -3414,13 +3587,13 @@ cat speeds.txt
 
 ### A15. CPU, Sod + 50 scalars, MAXQ 64
 
-Job(s) 9659058. Script `speed_tests/mg_cpu_double_q64/s50_200.sbatch`.
+Job(s) 9659058. Script `speed_tests/aire/setup/mg_cpu_double_q64/aire_s50_200.sbatch`.
 
 **Results:** [Table 13 (2.5)](#25-sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (CPU rows, 50 scalars column)
 
 **Input file(s)**
 
-`speed_tests/mg_cpu_double_q64/sod3s50.dat`:
+`speed_tests/aire/setup/mg_cpu_double_q64/sod3s50.dat`:
 
 ```
 rtol 0.01
@@ -3454,7 +3627,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -3504,7 +3681,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 # Run:  bash build.sh   (on the login node; takes about a minute)
 
 # the glob directory and this folder
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 HERE=$G/mg_cpu_double_q64
 
 # load the compilers and MPI (the same module is used to run)
@@ -3553,31 +3732,37 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --exclusive                 # no other jobs on the node, so timings are clean
 #SBATCH --mem=0                     # all of the node's memory (about 40 GB needed per run)
 #SBATCH --time=02:00:00             # time limit (expected well under 1 hour in all)
-#SBATCH --output=s50_200_%j.log     # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_cpu_double_q64/s50_200_%j.log     # log file; %j is replaced by the job number
 
 # CPU test, DOUBLE precision, MAXQ 64: 3D Sod on a uniform 200^3 grid carrying 50 advected
 # scalars (nq = 57). The whole node is booked, and mg_g is run on 8, 16, 32 and 64 cores, one
 # run after another, each run using only that many cores.
 # (There is no single precision CPU program: it does not compile, see the 24 Nov diary entry.)
-# Run from glob/speed_tests/mg_cpu_double_q64:  sbatch s50_200.sbatch
+# Run from glob/speed_tests/aire/setup/mg_cpu_double_q64:  sbatch aire_s50_200.sbatch
 #
 # Each run: march 3 (settle), then march 20 (timed); the speed is the last "wall clock speed" line.
 # mg_g splits the grid into slabs of Z planes: 200/64 = 3.1 planes per process at most.
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load the MPI that mg_g was built with
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
 # full path of the MAXQ 64 mg_g (made by build.sh)
-BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_cpu_double_q64/bin/mg_g
+BIN="$PATH_TO_REPO/glob/mg_cpu_double_q64/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_$SLURM_JOB_ID
 mkdir $RUN
 cd $RUN
 
 # copy in the input file (200^3 Sod with 50 scalars, kept in this folder)
-cp ../sod3s50.dat .
+cp "$SLURM_SUBMIT_DIR"/sod3s50.dat .
 
 # record which node the job ran on and its CPU
 hostname > machine.txt
@@ -3587,7 +3772,7 @@ lscpu >> machine.txt
 printf '$read sod3s50\nnorepart\nmarch 3\nmarch 20\nq\n' > s50.in
 
 # one run for each number of cores, one after another
-# ("--mca pml ob1 --mca btl self,sm": shared-memory MPI, as in cpu_scaling.sbatch;
+# ("--mca pml ob1 --mca btl self,sm": shared-memory MPI, as in aire_cpu_scaling.sbatch;
 #  --bind-to core: each process fixed to its own core)
 for np in 8 16 32 64
 do
@@ -3610,13 +3795,13 @@ cat speeds.txt
 
 ### A16. One GPU, Sod + 50 scalars, MAXQ 64, single and double
 
-Job(s) 9659059. Script `speed_tests/mg_gpu_single_q64/s50_200.sbatch`.
+Job(s) 9659059. Script `speed_tests/aire/setup/mg_gpu_single_q64/aire_s50_200.sbatch`.
 
 **Results:** [Table 13 (2.5)](#25-sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (L40S rows, 50 scalars column); [Table 15 (2.7)](#27-memory); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
-`speed_tests/mg_cpu_double_q64/sod3s50.dat`:
+`speed_tests/aire/setup/mg_cpu_double_q64/sod3s50.dat`:
 
 ```
 rtol 0.01
@@ -3650,7 +3835,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -3700,7 +3889,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 # Run:  bash build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 HERE=$G/mg_gpu_single_q64
 
 # load the compilers and MPI (the same module is used to run)
@@ -3740,7 +3931,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -3790,7 +3985,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 # Run:  bash build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 HERE=$G/mg_gpu_double_q64
 
 # load the compilers and MPI (the same module is used to run)
@@ -3840,15 +4037,19 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --cpus-per-task=1           # one CPU core for the host side
 #SBATCH --mem=80G                   # main memory: about 34 GB needed for 200^3 at MAXQ 64
 #SBATCH --time=01:00:00             # time limit
-#SBATCH --output=s50_200_%j.log     # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_gpu_single_q64/s50_200_%j.log     # log file; %j is replaced by the job number
 
 # GPU test, MAXQ 64: 3D Sod on a uniform 200^3 grid carrying 50 advected scalars (nq = 57),
 # on one L40S and one core: first SINGLE precision on the card, then DOUBLE.
 # On the card: about 11 GB (single), 18 GB (double) of 45 GB.
-# Run from glob/speed_tests/mg_gpu_single_q64:  sbatch s50_200.sbatch
+# Run from glob/speed_tests/aire/setup/mg_gpu_single_q64:  sbatch aire_s50_200.sbatch
 #
-# Timing as in gpu_speed.sbatch:
+# Timing as in aire_gpu_speed.sbatch:
 #   per step speed = 100 x cells / (time of march 110 - time of march 10), cells = 8e6.
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load MPI and CUDA
 module purge
@@ -3856,17 +4057,19 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # the two MAXQ 64 GPU programs (made by build.sh in each folder)
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+G="$PATH_TO_REPO/glob"
 BIN_S=$G/mg_gpu_single_q64/bin/mg_g_gpus
 BIN_D=$G/mg_gpu_double_q64/bin/mg_g_gpu
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_$SLURM_JOB_ID
 mkdir $RUN
 cd $RUN
 
 # copy in the input file (200^3 Sod with 50 scalars, kept in mg_cpu_double_q64)
-cp $G/speed_tests/mg_cpu_double_q64/sod3s50.dat .
+cp $G/speed_tests/aire/setup/mg_cpu_double_q64/sod3s50.dat .
 
 # record which node and which card the job ran on
 hostname > machine.txt
@@ -3895,13 +4098,13 @@ cat speeds.txt
 
 ### A17. CPU, planar Sod, MAXQ 7
 
-Job(s) 9674624. Script `speed_tests/mg_cpu_double_q7/sodlast.sbatch`.
+Job(s) 9674624. Script `speed_tests/aire/setup/mg_cpu_double_q7/aire_sodlast.sbatch`.
 
 **Results:** [Table 14 (2.6)](#26-planar-sod-400--400--800-128e8-cells-maxq-7) (CPU rows); [Table 15 (2.7)](#27-memory); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
-`speed_tests/mg_cpu_double_q7/sodlast.dat`:
+`speed_tests/aire/setup/mg_cpu_double_q7/sodlast.dat`:
 
 ```
 rtol 0.01
@@ -3935,7 +4138,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -3985,7 +4192,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 # Run:  bash build.sh   (on the login node; takes about a minute)
 
 # the glob directory and this folder
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 HERE=$G/mg_cpu_double_q7
 
 # load the compilers and MPI (the same module is used to run)
@@ -4034,7 +4243,7 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --exclusive                 # no other jobs on the node, so timings are clean
 #SBATCH --mem=0                     # all of the node's memory (about 210-340 GB needed)
 #SBATCH --time=06:00:00             # time limit (expected about 1 hour in all)
-#SBATCH --output=sodlast_%j.log     # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_cpu_double_q7/sodlast_%j.log     # log file; %j is replaced by the job number
 
 # CPU scaling test, DOUBLE precision, MAXQ 7: planar Sod (CASE SODLAST) on 400 x 400 x 800 cells
 # (x, y from -25 to 25, z from 0 to 100, cells of 0.125). The interface is at z = 50, so the waves
@@ -4042,24 +4251,30 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 # them. The whole node is booked, and mg_g is run on 8, 16, 32, 64 and 128 cores, one run after
 # another, each using only that many cores (128 cores: 6.25 z planes each).
 # (There is no single precision CPU program: it does not compile, see the 24 Nov diary entry.)
-# Run from glob/speed_tests/mg_cpu_double_q7:  sbatch sodlast.sbatch
+# Run from glob/speed_tests/aire/setup/mg_cpu_double_q7:  sbatch aire_sodlast.sbatch
 #
 # Each run: march 3 (settle), then march 20 (timed); the speed is the last "wall clock speed" line.
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load the MPI that mg_g was built with
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
 # full path of the MAXQ 7 mg_g (made by build.sh)
-BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_cpu_double_q7/bin/mg_g
+BIN="$PATH_TO_REPO/glob/mg_cpu_double_q7/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_$SLURM_JOB_ID
 mkdir $RUN
 cd $RUN
 
 # copy in the input file (kept in this folder)
-cp ../sodlast.dat .
+cp "$SLURM_SUBMIT_DIR"/sodlast.dat .
 
 # record which node the job ran on and its CPU
 hostname > machine.txt
@@ -4069,7 +4284,7 @@ lscpu >> machine.txt
 printf '$read sodlast\nnorepart\nmarch 3\nmarch 20\nq\n' > sodlast.in
 
 # one run for each number of cores, one after another
-# ("--mca pml ob1 --mca btl self,sm": shared-memory MPI, as in cpu_scaling.sbatch;
+# ("--mca pml ob1 --mca btl self,sm": shared-memory MPI, as in aire_cpu_scaling.sbatch;
 #  --bind-to core: each process fixed to its own core)
 for np in 8 16 32 64 128
 do
@@ -4092,13 +4307,13 @@ cat speeds.txt
 
 ### A18. One GPU, planar Sod, single, MAXQ 7
 
-Job(s) 9674625. Script `speed_tests/mg_gpu_single_q7/sodlast.sbatch`.
+Job(s) 9674625. Script `speed_tests/aire/setup/mg_gpu_single_q7/aire_sodlast.sbatch`.
 
 **Results:** [Table 14 (2.6)](#26-planar-sod-400--400--800-128e8-cells-maxq-7) (L40S row); [Table 15 (2.7)](#27-memory); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
-`speed_tests/mg_cpu_double_q7/sodlast.dat`:
+`speed_tests/aire/setup/mg_cpu_double_q7/sodlast.dat`:
 
 ```
 rtol 0.01
@@ -4132,7 +4347,11 @@ Modules and environment variables (set by `module load` and `source _cshrc` befo
 ```tcsh
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 and cuda/12.6.2
-setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+if ($?PATH_TO_REPO) then
+    setenv mg "$PATH_TO_REPO/glob"
+else
+    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
 setenv X11_libs "-L$mg/lib/syslibs -lX11"
@@ -4182,7 +4401,9 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 # Run:  bash build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
-G=/mnt/scratch/phymku/github_repositories/calcs/glob
+# machine-correct paths (PATH_TO_REPO = the calcs directory)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+G="$PATH_TO_REPO/glob"
 HERE=$G/mg_gpu_single_q7
 
 # load the compilers and MPI (the same module is used to run)
@@ -4232,16 +4453,20 @@ settings on its `mpirun` line(s). Slurm sets `SLURM_SUBMIT_DIR`, `SLURM_JOB_ID`,
 #SBATCH --cpus-per-task=1           # one CPU core for the host side
 #SBATCH --mem=240G                  # main memory: about 211 GB needed (1.28e8 cells at MAXQ 7)
 #SBATCH --time=01:00:00             # time limit
-#SBATCH --output=sodlast_%j.log     # log file; %j is replaced by the job number
+#SBATCH --output=../../output/mg_gpu_single_q7/sodlast_%j.log     # log file; %j is replaced by the job number
 
 # GPU test, SINGLE precision on the card, MAXQ 7: planar Sod (CASE SODLAST) on 400 x 400 x 800
 # cells (x, y from -25 to 25, z from 0 to 100), interface at z = 50, on one L40S and one core.
-# Same problem as speed_tests/mg_cpu_double_q7/sodlast.sbatch (the CPU scaling runs).
+# Same problem as speed_tests/aire/setup/mg_cpu_double_q7/aire_sodlast.sbatch (the CPU scaling runs).
 # On the card about 22 GB of 45 GB.
-# Run from glob/speed_tests/mg_gpu_single_q7:  sbatch sodlast.sbatch
+# Run from glob/speed_tests/aire/setup/mg_gpu_single_q7:  sbatch aire_sodlast.sbatch
 #
-# Timing as in gpu_speed.sbatch:
+# Timing as in aire_gpu_speed.sbatch:
 #   per step speed = 100 x cells / (time of march 110 - time of march 10), cells = 1.28e8.
+
+# machine-correct paths (Slurm runs a spooled copy of this script, so go from the
+# submit folder glob/speed_tests/aire/setup/<build>: five levels up is the calcs directory)
+source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 
 # start from a clean set of modules, then load MPI and CUDA
 module purge
@@ -4249,15 +4474,17 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the MAXQ 7 single precision GPU program (made by build.sh)
-BIN=/mnt/scratch/phymku/github_repositories/calcs/glob/mg_gpu_single_q7/bin/mg_g_gpus
+BIN="$PATH_TO_REPO/glob/mg_gpu_single_q7/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
-RUN=$SLURM_SUBMIT_DIR/run_$SLURM_JOB_ID
+RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
+mkdir -p "$RUN_BASE"
+RUN="$RUN_BASE"/run_$SLURM_JOB_ID
 mkdir $RUN
 cd $RUN
 
 # copy in the input file (kept with the CPU test)
-cp ../../mg_cpu_double_q7/sodlast.dat .
+cp "$SLURM_SUBMIT_DIR"/../mg_cpu_double_q7/sodlast.dat .
 
 # record which node and which card the job ran on
 hostname > machine.txt
