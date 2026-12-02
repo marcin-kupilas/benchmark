@@ -352,6 +352,30 @@ a booked whole node, double. GPU: one card and one core.
   times in single), against about 11 times for the plain Sod.
 - Main memory: 4.6 kB per cell on the GPU node (36.5 GB at $200^3$).
 
+### Planar Sod, 400 × 400 × 800 (1.28e8 cells, MAXQ 7)
+
+Planar Sod (`CASE SODLAST`) on x, y from −25 to 25 and z from 0 to 100, cells of 0.125, interface at
+z = 50. The processes get slabs of x–y planes, so the waves cross them. CPU: one MPI job on 8–128
+cores of a booked whole node, double. GPU: one card and one core, single.
+
+| Run | Speed | Times 8 cores |
+|---|---|---|
+| CPU, 8 cores | 3.21e6 | 1.00 |
+| CPU, 16 cores | 5.40e6 | 1.68 |
+| CPU, 32 cores | 7.91e6 | 2.47 |
+| CPU, 64 cores | 16.2e6 | 5.06 |
+| CPU, 128 cores | **27.7e6** | 8.64 |
+| 1 L40S, single | **2.82e8** | 88 |
+
+- **CPU:** each doubling of cores gives 1.5–2 times the speed; 128 cores are 8.6 times 8 cores. About
+  the same as the spherical Sod at $400^3$ (13.7e6 and 23.3e6 on 64 and 128 cores), with twice the
+  cells; the waves crossing between the slabs make no visible difference.
+- **One card (single) is 10 times 128 cores (double).**
+- **One card with the newest program does 2.82e8,** close to one card's 3.30e8 on the spherical $400^3$
+  with the older program. So each card's lower speed in the several-card runs (1.89e8) comes mostly
+  from using several cards, not from the newer code.
+- The fixed cost per `march` is about 64 s here (1.28e8 cells handled by one core).
+
 ### Memory
 
 | Run | Main memory per cell |
@@ -359,6 +383,7 @@ a booked whole node, double. GPU: one card and one core.
 | MAXQ 12, CPU or GPU run | 1.7–1.9 kB |
 | MAXQ 7, GPU run | 1.65–1.7 kB |
 | MAXQ 64 + 50 scalars, GPU run | 4.6 kB |
+| MAXQ 7, planar Sod 400 × 400 × 800: GPU run / CPU on up to 128 cores | 1.65 kB / 1.75 kB |
 | On the card | about 340 bytes in double (Sam's figure, not measured); about half in single |
 
 - **Main memory, not the cards, limits the problem size.** The CPU side keeps the whole grid.
@@ -378,6 +403,8 @@ a booked whole node, double. GPU: one card and one core.
 | 6 GPUs, 2 nodes ($630^3$) | double / single | 4.8e8 / 1.1e9 | – |
 | 2 GPUs, 2 nodes ($630^3$) | single | 3.8e8 | – |
 | One GPU, 50 scalars ($200^3$) | double / single | 8.4e6 / 1.7e7 | – |
+| 128 CPU cores, planar Sod (400 × 400 × 800) | double | 2.8e7 | – |
+| One GPU, planar Sod (400 × 400 × 800) | single | 2.8e8 | – |
 
 - **One L40S in double is about 5 whole CPU nodes** running one MPI job, or about 120 single cores. In
   single precision it is about 10 CPU nodes.
