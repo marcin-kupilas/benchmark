@@ -133,7 +133,7 @@ share one set of memory channels (a NUMA domain, 8 in all).
 
 MAXQ is fixed when mg_g is compiled (`#define MAXQ` in `mg_g/struct.h` sets the size of arrays in
 every cell and face), so there is one program per MAXQ. The GPU code's limit on values per cell
-follows it (`GQ = MAXQ` in `gpu.cu`). Each folder's `build.sh` sets MAXQ for its own build only and
+follows it (`GQ = MAXQ` in `gpu.cu`). Each folder's `aire_build.sh` sets MAXQ for its own build only and
 puts `struct.h` back to 12. Paths are relative to the `mg_glob` directory:
 
 <a id="table-3"></a>**Table 3.** The nine programs, by MAXQ and precision
@@ -153,7 +153,7 @@ puts `struct.h` back to 12. Paths are relative to the `mg_glob` directory:
     builds also have the planar Sod case `SODLAST`.
   - The earlier results were run with older builds of the same folders (e.g. the MAXQ 7 CPU results
     with the 24 Nov build); the previous programs are kept as `*.pre_*`.
-- For another MAXQ, copy a `_q64` folder and change the number in its `build.sh`.
+- For another MAXQ, copy a `_q64` folder and change the number in its `aire_build.sh`.
 
 #### 1.3.2 Compilers, flags and libraries
 
@@ -698,7 +698,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -717,7 +717,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
@@ -739,12 +739,12 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the CPU, double precision -> mg_cpu_double/bin/mg_g
-# Run:  bash build.sh   (on the login node; takes about a minute)
+# Run:  bash aire_build.sh   (on the login node; takes about a minute)
 
 # stop at the first error
 set -e
@@ -798,7 +798,7 @@ source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
-# full path of the mg_g binary (made by build.sh)
+# full path of the mg_g binary (made by aire_build.sh)
 BIN="$PATH_TO_REPO/glob/mg_cpu_double/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
@@ -962,7 +962,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -981,7 +981,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
@@ -1003,14 +1003,14 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the CPU, double precision, with MAXQ 7 -> mg_cpu_double_q7/bin/mg_g
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
-# Run:  bash build.sh   (on the login node; takes about a minute)
+# Run:  bash aire_build.sh   (on the login node; takes about a minute)
 
 # the glob directory and this folder
 # machine-correct paths (PATH_TO_REPO = the calcs directory)
@@ -1077,7 +1077,7 @@ source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
-# full path of the mg_g binary (made by build.sh)
+# full path of the mg_g binary (made by aire_build.sh)
 BIN="$PATH_TO_REPO/glob/mg_cpu_double_q7/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
@@ -1189,7 +1189,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -1208,7 +1208,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
@@ -1230,12 +1230,12 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the CPU, double precision -> mg_cpu_double/bin/mg_g
-# Run:  bash build.sh   (on the login node; takes about a minute)
+# Run:  bash aire_build.sh   (on the login node; takes about a minute)
 
 # stop at the first error
 set -e
@@ -1290,7 +1290,7 @@ source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
-# full path of the mg_g binary (made by build.sh)
+# full path of the mg_g binary (made by aire_build.sh)
 BIN="$PATH_TO_REPO/glob/mg_cpu_double/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
@@ -1379,7 +1379,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -1398,7 +1398,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
@@ -1420,14 +1420,14 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the CPU, double precision, with MAXQ 7 -> mg_cpu_double_q7/bin/mg_g
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
-# Run:  bash build.sh   (on the login node; takes about a minute)
+# Run:  bash aire_build.sh   (on the login node; takes about a minute)
 
 # the glob directory and this folder
 # machine-correct paths (PATH_TO_REPO = the calcs directory)
@@ -1495,7 +1495,7 @@ source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
-# full path of the mg_g binary (made by build.sh)
+# full path of the mg_g binary (made by aire_build.sh)
 BIN="$PATH_TO_REPO/glob/mg_cpu_double_q7/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
@@ -1584,7 +1584,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -1603,7 +1603,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
@@ -1625,12 +1625,12 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the CPU, double precision -> mg_cpu_double/bin/mg_g
-# Run:  bash build.sh   (on the login node; takes about a minute)
+# Run:  bash aire_build.sh   (on the login node; takes about a minute)
 
 # stop at the first error
 set -e
@@ -1686,7 +1686,7 @@ source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
-# full path of the mg_g binary (made by build.sh)
+# full path of the mg_g binary (made by aire_build.sh)
 BIN="$PATH_TO_REPO/glob/mg_cpu_double/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
@@ -1786,7 +1786,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -1805,7 +1805,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpu'
@@ -1827,12 +1827,12 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the GPU, double precision on the card -> mg_gpu_double/bin/mg_g_gpu
-# Run:  bash build.sh   (on the login node; no GPU needed to build)
+# Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # stop at the first error
 set -e
@@ -1893,7 +1893,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
-# full path of the binary (made by build.sh)
+# full path of the binary (made by aire_build.sh)
 BIN="$PATH_TO_REPO/glob/mg_gpu_double/bin/mg_g_gpu"
 
 # make a new directory for this job's output, named after the job number, and go into it
@@ -2006,7 +2006,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -2025,7 +2025,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
@@ -2047,13 +2047,13 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the GPU, single precision on the card -> mg_gpu_single/bin/mg_g_gpus
 # (only the card works in single; the rest of the program is still double)
-# Run:  bash build.sh   (on the login node; no GPU needed to build)
+# Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # stop at the first error
 set -e
@@ -2114,7 +2114,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
-# full path of the binary (made by build.sh)
+# full path of the binary (made by aire_build.sh)
 BIN="$PATH_TO_REPO/glob/mg_gpu_single/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
@@ -2227,7 +2227,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -2246,7 +2246,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpu'
@@ -2268,14 +2268,14 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the GPU, double precision on the card, with MAXQ 7 -> mg_gpu_double_q7/bin/mg_g_gpu
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
-# Run:  bash build.sh   (on the login node; no GPU needed to build)
+# Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
 # machine-correct paths (PATH_TO_REPO = the calcs directory)
@@ -2349,7 +2349,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
-# full path of the binary (made by build.sh)
+# full path of the binary (made by aire_build.sh)
 BIN="$PATH_TO_REPO/glob/mg_gpu_double_q7/bin/mg_g_gpu"
 
 # make a new directory for this job's output, named after the job number, and go into it
@@ -2462,7 +2462,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -2481,7 +2481,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
@@ -2503,14 +2503,14 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the GPU, single precision on the card, with MAXQ 7 -> mg_gpu_single_q7/bin/mg_g_gpus
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
-# Run:  bash build.sh   (on the login node; no GPU needed to build)
+# Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
 # machine-correct paths (PATH_TO_REPO = the calcs directory)
@@ -2584,7 +2584,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
-# full path of the binary (made by build.sh)
+# full path of the binary (made by aire_build.sh)
 BIN="$PATH_TO_REPO/glob/mg_gpu_single_q7/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
@@ -2671,7 +2671,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -2690,7 +2690,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpu'
@@ -2712,12 +2712,12 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the GPU, double precision on the card -> mg_gpu_double/bin/mg_g_gpu
-# Run:  bash build.sh   (on the login node; no GPU needed to build)
+# Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # stop at the first error
 set -e
@@ -2777,7 +2777,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
-# full path of the binary (made by build.sh)
+# full path of the binary (made by aire_build.sh)
 BIN="$PATH_TO_REPO/glob/mg_gpu_double/bin/mg_g_gpu"
 
 # make a new directory for this job's output, named after the job number, and go into it
@@ -2851,7 +2851,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -2870,7 +2870,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 12 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
@@ -2892,13 +2892,13 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the GPU, single precision on the card -> mg_gpu_single/bin/mg_g_gpus
 # (only the card works in single; the rest of the program is still double)
-# Run:  bash build.sh   (on the login node; no GPU needed to build)
+# Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # stop at the first error
 set -e
@@ -2958,7 +2958,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
-# full path of the binary (made by build.sh)
+# full path of the binary (made by aire_build.sh)
 BIN="$PATH_TO_REPO/glob/mg_gpu_single/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
@@ -3032,7 +3032,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -3051,7 +3051,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpu'
@@ -3073,14 +3073,14 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the GPU, double precision on the card, with MAXQ 7 -> mg_gpu_double_q7/bin/mg_g_gpu
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
-# Run:  bash build.sh   (on the login node; no GPU needed to build)
+# Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
 # machine-correct paths (PATH_TO_REPO = the calcs directory)
@@ -3157,7 +3157,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
-# full path of the binary (made by build.sh)
+# full path of the binary (made by aire_build.sh)
 BIN="$PATH_TO_REPO/glob/mg_gpu_double_q7/bin/mg_g_gpu"
 
 # make a new directory for this job's output, named after the job number, and go into it
@@ -3231,7 +3231,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -3250,7 +3250,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
@@ -3272,14 +3272,14 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the GPU, single precision on the card, with MAXQ 7 -> mg_gpu_single_q7/bin/mg_g_gpus
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
-# Run:  bash build.sh   (on the login node; no GPU needed to build)
+# Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
 # machine-correct paths (PATH_TO_REPO = the calcs directory)
@@ -3356,7 +3356,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
-# full path of the binary (made by build.sh)
+# full path of the binary (made by aire_build.sh)
 BIN="$PATH_TO_REPO/glob/mg_gpu_single_q7/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
@@ -3430,7 +3430,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -3449,7 +3449,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
@@ -3471,14 +3471,14 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the GPU, single precision on the card, with MAXQ 7 -> mg_gpu_single_q7/bin/mg_g_gpus
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
-# Run:  bash build.sh   (on the login node; no GPU needed to build)
+# Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
 # machine-correct paths (PATH_TO_REPO = the calcs directory)
@@ -3555,7 +3555,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
-# full path of the binary (made by build.sh)
+# full path of the binary (made by aire_build.sh)
 BIN="$PATH_TO_REPO/glob/mg_gpu_single_q7/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
@@ -3630,7 +3630,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -3649,7 +3649,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 64 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 64 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
@@ -3671,14 +3671,14 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the CPU, double precision, with MAXQ 64 -> mg_cpu_double_q64/bin/mg_g
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold (on the GPU too: GQ = MAXQ). 64 is
 # for runs with many scalars (e.g. Sod + 50 scalars needs 57); the normal tree has 12.
-# Run:  bash build.sh   (on the login node; takes about a minute)
+# Run:  bash aire_build.sh   (on the login node; takes about a minute)
 
 # the glob directory and this folder
 # machine-correct paths (PATH_TO_REPO = the calcs directory)
@@ -3751,7 +3751,7 @@ source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
-# full path of the MAXQ 64 mg_g (made by build.sh)
+# full path of the MAXQ 64 mg_g (made by aire_build.sh)
 BIN="$PATH_TO_REPO/glob/mg_cpu_double_q64/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
@@ -3838,7 +3838,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -3857,7 +3857,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 64 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 64 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
@@ -3879,14 +3879,14 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the GPU, single precision on the card, with MAXQ 64 -> mg_gpu_single_q64/bin/mg_g_gpus
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold (on the GPU too: GQ = MAXQ). 64 is
 # for runs with many scalars (e.g. Sod + 50 scalars needs 57); the normal tree has 12.
-# Run:  bash build.sh   (on the login node; no GPU needed to build)
+# Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
 # machine-correct paths (PATH_TO_REPO = the calcs directory)
@@ -3934,7 +3934,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -3953,7 +3953,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 64 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 64 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpu'
@@ -3975,14 +3975,14 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the GPU, double precision on the card, with MAXQ 64 -> mg_gpu_double_q64/bin/mg_g_gpu
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold (on the GPU too: GQ = MAXQ). 64 is
 # for runs with many scalars (e.g. Sod + 50 scalars needs 57); the normal tree has 12.
-# Run:  bash build.sh   (on the login node; no GPU needed to build)
+# Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
 # machine-correct paths (PATH_TO_REPO = the calcs directory)
@@ -4056,7 +4056,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
-# the two MAXQ 64 GPU programs (made by build.sh in each folder)
+# the two MAXQ 64 GPU programs (made by aire_build.sh in each folder)
 G="$PATH_TO_REPO/glob"
 BIN_S=$G/mg_gpu_single_q64/bin/mg_g_gpus
 BIN_D=$G/mg_gpu_double_q64/bin/mg_g_gpu
@@ -4141,7 +4141,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -4160,7 +4160,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
@@ -4182,14 +4182,14 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the CPU, double precision, with MAXQ 7 -> mg_cpu_double_q7/bin/mg_g
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
-# Run:  bash build.sh   (on the login node; takes about a minute)
+# Run:  bash aire_build.sh   (on the login node; takes about a minute)
 
 # the glob directory and this folder
 # machine-correct paths (PATH_TO_REPO = the calcs directory)
@@ -4263,7 +4263,7 @@ source "$SLURM_SUBMIT_DIR/../../../../../env.sh"
 module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
-# full path of the MAXQ 7 mg_g (made by build.sh)
+# full path of the MAXQ 7 mg_g (made by aire_build.sh)
 BIN="$PATH_TO_REPO/glob/mg_cpu_double_q7/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
@@ -4350,7 +4350,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2        # also loads gcc/13.2.0 
 if ($?PATH_TO_REPO) then
     setenv mg "$PATH_TO_REPO/glob"
 else
-    setenv mg /mnt/scratch/phymku/github_repositories/calcs/glob
+    echo "_cshrc: source calcs/env.sh first" > /dev/stderr
 endif
 setenv mg_g_data  $mg/mg_g/data
 setenv smp $mg/lib/smp
@@ -4369,7 +4369,7 @@ setenv MUVI_FONT_TABLE $mg/lib/muvi.fonts
 Libraries: `$mg/lib/dparcmpi.a` (parc, MPI), `$mg/lib/dmuvi.a` (MUVI 2.20), X11, readline, ncurses,
 pthread, CUDA runtime (libcudart, CUDA 12.6), and Open MPI 5.0.6 (added by `mpic++`).
 
-Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `build.sh`, not by a flag):
+Compile and link commands (from the build log; MAXQ 7 is set in `mg_g/struct.h` by `aire_build.sh`, not by a flag):
 
 ```bash
 # cd /mnt/scratch/phymku/github_repositories/calcs/glob; tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
@@ -4391,14 +4391,14 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
   -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lX11 -L/mnt/scratch/phymku/github_repositories/calcs/glob/lib/syslibs -lreadline -lncurses -lpthread -L/opt/apps/pkg/compilers/cuda/12.6.2/lib64 -lcudart
 ```
 
-<details><summary>build.sh</summary>
+<details><summary>aire_build.sh</summary>
 
 ```bash
 #!/bin/bash
 # Build mg_g for the GPU, single precision on the card, with MAXQ 7 -> mg_gpu_single_q7/bin/mg_g_gpus
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
-# Run:  bash build.sh   (on the login node; no GPU needed to build)
+# Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
 # machine-correct paths (PATH_TO_REPO = the calcs directory)
@@ -4473,7 +4473,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
-# full path of the MAXQ 7 single precision GPU program (made by build.sh)
+# full path of the MAXQ 7 single precision GPU program (made by aire_build.sh)
 BIN="$PATH_TO_REPO/glob/mg_gpu_single_q7/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
