@@ -179,6 +179,97 @@ the start, the primitives after the half step, and the slopes. They go card → 
 (primitives, slopes, fluxes, rates) are 4-byte numbers. The solution stored on the card stays
 double, and so does the CPU side.
 
+### How the domain is split
+
+mg_g splits a uniform grid into **slabs of planes of the last coordinate listed** in the `.dat` file,
+one slab per MPI process. In every problem here Z is listed last, so each process gets a range of
+z planes covering the whole x–y extent. Neighbouring slabs swap their edge planes (halo cells) every
+step; on the GPU, three times a step. The drawings are side views (x across, z up), not to scale.
+
+**Spherical Sod** ($100^3$–$630^3$ on $[0, 2]^3$; also with 50 scalars at $200^3$). One octant of the
+sphere: the high-pressure gas (`*`, radius 1) sits in the corner at the origin, symmetric at 0, free at
+2. Shown with 4 processes; with N processes each slab has $n_z / N$ planes (e.g. $400^3$ on 128 cores:
+3.1 planes each).
+
+```
+   z = 2    +----------------------------+
+            |         process 4          |
+   z = 1.5  +----------------------------+  <- edge planes swapped between neighbours
+            |         process 3          |
+   z = 1    +*---------------------------+
+            |*****    process 2          |
+   z = 0.5  +********--------------------+
+            |*********  process 1        |
+   z = 0    +----------------------------+
+          x = 0        x = 1          x = 2
+   symmetric at 0 (x, y, z), free at 2;  * = sphere, r = 1
+```
+
+The waves spread out from the corner, so the lower slabs hold the shock first; the work per cell is
+almost the same everywhere, so this hardly matters.
+
+**Independent 1-core jobs** (`independent`, $100^3$). Not split: each job is a complete copy of the
+whole $100^3$ problem on its own core (job j on core j).
+
+```
+   core 0: [ whole 100^3 grid ]   core 1: [ whole 100^3 grid ]   ...   core N-1: [ whole 100^3 grid ]
+```
+
+**One GPU** (1 card, 1 core). Not split: the whole grid goes to the one card at the start of each
+`march` and comes back at the end; the CPU side keeps its own copy.
+
+```
+   CPU (1 core, main memory): whole grid  --copy-->  card: whole grid, n steps  --copy-->  CPU
+```
+
+**Several GPUs** ($630^3$, one process and one card per slab, 2 GPU nodes). Processes are placed in
+order, so each node holds neighbouring slabs. Edge planes go card → main memory → MPI → the
+neighbour's main memory → its card: inside a node through shared memory, between the nodes over TCP.
+
+```
+   6 cards (3 per node), 105 z planes each        2 cards (1 per node), 315 z planes each
+
+   z = 2 +-----------------------+                 z = 2 +-----------------------+
+         | process 5, card 3     |  node 2               |                       |
+         +-----------------------+                       |  process 1, card 1    |  node 2
+         | process 4, card 2     |  node 2               |                       |
+         +-----------------------+                       |                       |
+         | process 3, card 1     |  node 2         z = 1 +=======================+ <- over TCP
+         +=======================+ <- over TCP           |                       |
+         | process 2, card 3     |  node 1               |  process 0, card 1    |  node 1
+         +-----------------------+                       |                       |
+         | process 1, card 2     |  node 1               |                       |
+         +-----------------------+                 z = 0 +-----------------------+
+         | process 0, card 1     |  node 1
+   z = 0 +-----------------------+
+```
+
+**Planar Sod** (400 × 400 × 800 cells: x, y from −25 to 25, z from 0 to 100). The interface is at
+z = 50, so the shock runs up and the rarefaction runs down **across** the slab boundaries. Shown with
+8 processes (100 z planes, 12.5 units of z each); with 128 processes each slab is 6.25 planes.
+
+```
+   z = 100 +--------------------------------+
+           |           process 8            |   low pressure:
+           +--------------------------------+   density 0.125, pressure 0.1
+           |           process 7            |
+           +--------------------------------+   ^ shock moves up (speed ~1.75)
+           |           process 6            |   |
+           +--------------------------------+   |
+           |           process 5            |   |
+   z = 50  +================================+  <- interface at the start
+           |           process 4            |   |
+           +--------------------------------+   | rarefaction moves down (head ~1.18)
+           |           process 3            |   v
+           +--------------------------------+
+           |           process 2            |   high pressure:
+           +--------------------------------+   density 1, pressure 1
+           |           process 1            |
+   z = 0   +--------------------------------+
+         x = -25                         x = 25
+   free (outflow) on every face; the GPU run holds the whole grid on one card
+```
+
 ### Timing
 
 - **CPU:** `march 3` to settle, then `march 20` timed. The speed is mg_g's "wall clock speed" for
