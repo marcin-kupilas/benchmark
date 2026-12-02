@@ -134,7 +134,8 @@ share one set of memory channels (a NUMA domain, 8 in all).
 MAXQ is fixed when mg_g is compiled (`#define MAXQ` in `mg_g/struct.h` sets the size of arrays in
 every cell and face), so there is one program per MAXQ. The GPU code's limit on values per cell
 follows it (`GQ = MAXQ` in `gpu.cu`). Each folder's `aire_build.sh` sets MAXQ for its own build only and
-puts `struct.h` back to 12. Paths are relative to the `mg_glob` directory:
+puts `struct.h` back to 12. Each build lives in `glob/speed_tests/aire/setup/<build>/`, with its
+`aire_build.sh`, build logs and test scripts; paths below are relative to `glob/speed_tests/aire/setup/`:
 
 <a id="table-3"></a>**Table 3.** The nine programs, by MAXQ and precision
 
@@ -355,9 +356,9 @@ z = 50, so the shock runs up and the rarefaction runs down **across** the slab b
 **Where they are.** All test scripts, inputs and results are in `glob/speed_tests/aire/` (moved to
 `glob/speed_tests/` on 30 Nov, and split by machine on 2 Dec). `aire/setup/<build>/` holds the
 scripts (`aire_*.sbatch`) and inputs (`.dat`); `aire/output/<build>/` holds each job's results and
-Slurm log. `<build>` is named after the build the tests use. The programs stay in the build folders
-(`glob/<same name>/bin/`), so `speed_tests/aire/setup/mg_gpu_single_q7/` holds the tests of
-`glob/mg_gpu_single_q7/bin/mg_g_gpus`.
+Slurm log. `<build>` is named after the build the tests use, and since 2 Dec the build itself lives
+there too (`aire_build.sh`, build logs and `bin/`), so `speed_tests/aire/setup/mg_gpu_single_q7/`
+holds both `bin/mg_g_gpus` and the tests that run it.
 
 **Running a test.** `cd glob/speed_tests/aire/setup/<folder>` and `sbatch aire_<script>.sbatch`. The
 scripts take their paths from `calcs/env.sh`. Each job makes `run_<job number>/` in
@@ -688,7 +689,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_cpu_double/bin/mg_g`** (MAXQ 12, `makemg mpi`)
+**Build: `speed_tests/aire/setup/mg_cpu_double/bin/mg_g`** (MAXQ 12, `makemg mpi`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -743,15 +744,15 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the CPU, double precision -> mg_cpu_double/bin/mg_g
+# Build mg_g for the CPU, double precision -> speed_tests/aire/setup/mg_cpu_double/bin/mg_g
 # Run:  bash aire_build.sh   (on the login node; takes about a minute)
 
 # stop at the first error
 set -e
 
 # the glob directory
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
 
 # load the compilers and MPI (the same module is used to run)
@@ -763,8 +764,8 @@ cd $G
 tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
 
 # copy the program into this folder
-cp $G/mg_g/bin/mg_g $G/mg_cpu_double/bin/mg_g
-ls -l $G/mg_cpu_double/bin/mg_g
+cp $G/mg_g/bin/mg_g $G/speed_tests/aire/setup/mg_cpu_double/bin/mg_g
+ls -l $G/speed_tests/aire/setup/mg_cpu_double/bin/mg_g
 ```
 
 </details>
@@ -799,7 +800,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
 # full path of the mg_g binary (made by aire_build.sh)
-BIN="$PATH_TO_REPO/glob/mg_cpu_double/bin/mg_g"
+BIN="$PATH_TO_REPO/glob/speed_tests/aire/setup/mg_cpu_double/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
@@ -952,7 +953,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_cpu_double_q7/bin/mg_g`** (MAXQ 7, `makemg mpi`)
+**Build: `speed_tests/aire/setup/mg_cpu_double_q7/bin/mg_g`** (MAXQ 7, `makemg mpi`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -1007,16 +1008,16 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the CPU, double precision, with MAXQ 7 -> mg_cpu_double_q7/bin/mg_g
+# Build mg_g for the CPU, double precision, with MAXQ 7 -> speed_tests/aire/setup/mg_cpu_double_q7/bin/mg_g
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
 # Run:  bash aire_build.sh   (on the login node; takes about a minute)
 
 # the glob directory and this folder
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
-HERE=$G/mg_cpu_double_q7
+HERE=$G/speed_tests/aire/setup/mg_cpu_double_q7
 
 # load the compilers and MPI (the same module is used to run)
 module purge
@@ -1078,7 +1079,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
 # full path of the mg_g binary (made by aire_build.sh)
-BIN="$PATH_TO_REPO/glob/mg_cpu_double_q7/bin/mg_g"
+BIN="$PATH_TO_REPO/glob/speed_tests/aire/setup/mg_cpu_double_q7/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
@@ -1179,7 +1180,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_cpu_double/bin/mg_g`** (MAXQ 12, `makemg mpi`)
+**Build: `speed_tests/aire/setup/mg_cpu_double/bin/mg_g`** (MAXQ 12, `makemg mpi`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -1234,15 +1235,15 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the CPU, double precision -> mg_cpu_double/bin/mg_g
+# Build mg_g for the CPU, double precision -> speed_tests/aire/setup/mg_cpu_double/bin/mg_g
 # Run:  bash aire_build.sh   (on the login node; takes about a minute)
 
 # stop at the first error
 set -e
 
 # the glob directory
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
 
 # load the compilers and MPI (the same module is used to run)
@@ -1254,8 +1255,8 @@ cd $G
 tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
 
 # copy the program into this folder
-cp $G/mg_g/bin/mg_g $G/mg_cpu_double/bin/mg_g
-ls -l $G/mg_cpu_double/bin/mg_g
+cp $G/mg_g/bin/mg_g $G/speed_tests/aire/setup/mg_cpu_double/bin/mg_g
+ls -l $G/speed_tests/aire/setup/mg_cpu_double/bin/mg_g
 ```
 
 </details>
@@ -1291,7 +1292,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
 # full path of the mg_g binary (made by aire_build.sh)
-BIN="$PATH_TO_REPO/glob/mg_cpu_double/bin/mg_g"
+BIN="$PATH_TO_REPO/glob/speed_tests/aire/setup/mg_cpu_double/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
@@ -1369,7 +1370,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_cpu_double_q7/bin/mg_g`** (MAXQ 7, `makemg mpi`)
+**Build: `speed_tests/aire/setup/mg_cpu_double_q7/bin/mg_g`** (MAXQ 7, `makemg mpi`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -1424,16 +1425,16 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the CPU, double precision, with MAXQ 7 -> mg_cpu_double_q7/bin/mg_g
+# Build mg_g for the CPU, double precision, with MAXQ 7 -> speed_tests/aire/setup/mg_cpu_double_q7/bin/mg_g
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
 # Run:  bash aire_build.sh   (on the login node; takes about a minute)
 
 # the glob directory and this folder
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
-HERE=$G/mg_cpu_double_q7
+HERE=$G/speed_tests/aire/setup/mg_cpu_double_q7
 
 # load the compilers and MPI (the same module is used to run)
 module purge
@@ -1496,7 +1497,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
 # full path of the mg_g binary (made by aire_build.sh)
-BIN="$PATH_TO_REPO/glob/mg_cpu_double_q7/bin/mg_g"
+BIN="$PATH_TO_REPO/glob/speed_tests/aire/setup/mg_cpu_double_q7/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
@@ -1574,7 +1575,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_cpu_double/bin/mg_g`** (MAXQ 12, `makemg mpi`)
+**Build: `speed_tests/aire/setup/mg_cpu_double/bin/mg_g`** (MAXQ 12, `makemg mpi`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -1629,15 +1630,15 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the CPU, double precision -> mg_cpu_double/bin/mg_g
+# Build mg_g for the CPU, double precision -> speed_tests/aire/setup/mg_cpu_double/bin/mg_g
 # Run:  bash aire_build.sh   (on the login node; takes about a minute)
 
 # stop at the first error
 set -e
 
 # the glob directory
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
 
 # load the compilers and MPI (the same module is used to run)
@@ -1649,8 +1650,8 @@ cd $G
 tcsh -c 'source _cshrc; cd mg_g; ./makemg mpi'
 
 # copy the program into this folder
-cp $G/mg_g/bin/mg_g $G/mg_cpu_double/bin/mg_g
-ls -l $G/mg_cpu_double/bin/mg_g
+cp $G/mg_g/bin/mg_g $G/speed_tests/aire/setup/mg_cpu_double/bin/mg_g
+ls -l $G/speed_tests/aire/setup/mg_cpu_double/bin/mg_g
 ```
 
 </details>
@@ -1687,7 +1688,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
 # full path of the mg_g binary (made by aire_build.sh)
-BIN="$PATH_TO_REPO/glob/mg_cpu_double/bin/mg_g"
+BIN="$PATH_TO_REPO/glob/speed_tests/aire/setup/mg_cpu_double/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
@@ -1776,7 +1777,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_gpu_double/bin/mg_g_gpu`** (MAXQ 12, `makemg gpu`)
+**Build: `speed_tests/aire/setup/mg_gpu_double/bin/mg_g_gpu`** (MAXQ 12, `makemg gpu`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -1831,15 +1832,15 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the GPU, double precision on the card -> mg_gpu_double/bin/mg_g_gpu
+# Build mg_g for the GPU, double precision on the card -> speed_tests/aire/setup/mg_gpu_double/bin/mg_g_gpu
 # Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # stop at the first error
 set -e
 
 # the glob directory
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
 
 # load the compilers, MPI and CUDA (the same module is used to run)
@@ -1851,8 +1852,8 @@ cd $G
 tcsh -c 'source _cshrc; cd mg_g; ./makemg gpu'
 
 # copy the program into this folder
-cp $G/mg_g/bin/mg_g_gpu $G/mg_gpu_double/bin/mg_g_gpu
-ls -l $G/mg_gpu_double/bin/mg_g_gpu
+cp $G/mg_g/bin/mg_g_gpu $G/speed_tests/aire/setup/mg_gpu_double/bin/mg_g_gpu
+ls -l $G/speed_tests/aire/setup/mg_gpu_double/bin/mg_g_gpu
 ```
 
 </details>
@@ -1894,7 +1895,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by aire_build.sh)
-BIN="$PATH_TO_REPO/glob/mg_gpu_double/bin/mg_g_gpu"
+BIN="$PATH_TO_REPO/glob/speed_tests/aire/setup/mg_gpu_double/bin/mg_g_gpu"
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
@@ -1996,7 +1997,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_gpu_single/bin/mg_g_gpus`** (MAXQ 12, `makemg gpus`)
+**Build: `speed_tests/aire/setup/mg_gpu_single/bin/mg_g_gpus`** (MAXQ 12, `makemg gpus`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -2051,7 +2052,7 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the GPU, single precision on the card -> mg_gpu_single/bin/mg_g_gpus
+# Build mg_g for the GPU, single precision on the card -> speed_tests/aire/setup/mg_gpu_single/bin/mg_g_gpus
 # (only the card works in single; the rest of the program is still double)
 # Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
@@ -2059,8 +2060,8 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 set -e
 
 # the glob directory
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
 
 # load the compilers, MPI and CUDA (the same module is used to run)
@@ -2072,8 +2073,8 @@ cd $G
 tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
 
 # copy the program into this folder
-cp $G/mg_g/bin/mg_g_gpus $G/mg_gpu_single/bin/mg_g_gpus
-ls -l $G/mg_gpu_single/bin/mg_g_gpus
+cp $G/mg_g/bin/mg_g_gpus $G/speed_tests/aire/setup/mg_gpu_single/bin/mg_g_gpus
+ls -l $G/speed_tests/aire/setup/mg_gpu_single/bin/mg_g_gpus
 ```
 
 </details>
@@ -2115,7 +2116,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by aire_build.sh)
-BIN="$PATH_TO_REPO/glob/mg_gpu_single/bin/mg_g_gpus"
+BIN="$PATH_TO_REPO/glob/speed_tests/aire/setup/mg_gpu_single/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
@@ -2217,7 +2218,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_gpu_double_q7/bin/mg_g_gpu`** (MAXQ 7, `makemg gpu`)
+**Build: `speed_tests/aire/setup/mg_gpu_double_q7/bin/mg_g_gpu`** (MAXQ 7, `makemg gpu`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -2272,16 +2273,16 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the GPU, double precision on the card, with MAXQ 7 -> mg_gpu_double_q7/bin/mg_g_gpu
+# Build mg_g for the GPU, double precision on the card, with MAXQ 7 -> speed_tests/aire/setup/mg_gpu_double_q7/bin/mg_g_gpu
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
 # Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
-HERE=$G/mg_gpu_double_q7
+HERE=$G/speed_tests/aire/setup/mg_gpu_double_q7
 
 # load the compilers and MPI (the same module is used to run)
 module purge
@@ -2350,7 +2351,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by aire_build.sh)
-BIN="$PATH_TO_REPO/glob/mg_gpu_double_q7/bin/mg_g_gpu"
+BIN="$PATH_TO_REPO/glob/speed_tests/aire/setup/mg_gpu_double_q7/bin/mg_g_gpu"
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
@@ -2452,7 +2453,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_gpu_single_q7/bin/mg_g_gpus`** (MAXQ 7, `makemg gpus`)
+**Build: `speed_tests/aire/setup/mg_gpu_single_q7/bin/mg_g_gpus`** (MAXQ 7, `makemg gpus`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -2507,16 +2508,16 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the GPU, single precision on the card, with MAXQ 7 -> mg_gpu_single_q7/bin/mg_g_gpus
+# Build mg_g for the GPU, single precision on the card, with MAXQ 7 -> speed_tests/aire/setup/mg_gpu_single_q7/bin/mg_g_gpus
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
 # Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
-HERE=$G/mg_gpu_single_q7
+HERE=$G/speed_tests/aire/setup/mg_gpu_single_q7
 
 # load the compilers and MPI (the same module is used to run)
 module purge
@@ -2585,7 +2586,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by aire_build.sh)
-BIN="$PATH_TO_REPO/glob/mg_gpu_single_q7/bin/mg_g_gpus"
+BIN="$PATH_TO_REPO/glob/speed_tests/aire/setup/mg_gpu_single_q7/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
@@ -2661,7 +2662,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_gpu_double/bin/mg_g_gpu`** (MAXQ 12, `makemg gpu`)
+**Build: `speed_tests/aire/setup/mg_gpu_double/bin/mg_g_gpu`** (MAXQ 12, `makemg gpu`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -2716,15 +2717,15 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the GPU, double precision on the card -> mg_gpu_double/bin/mg_g_gpu
+# Build mg_g for the GPU, double precision on the card -> speed_tests/aire/setup/mg_gpu_double/bin/mg_g_gpu
 # Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # stop at the first error
 set -e
 
 # the glob directory
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
 
 # load the compilers, MPI and CUDA (the same module is used to run)
@@ -2736,8 +2737,8 @@ cd $G
 tcsh -c 'source _cshrc; cd mg_g; ./makemg gpu'
 
 # copy the program into this folder
-cp $G/mg_g/bin/mg_g_gpu $G/mg_gpu_double/bin/mg_g_gpu
-ls -l $G/mg_gpu_double/bin/mg_g_gpu
+cp $G/mg_g/bin/mg_g_gpu $G/speed_tests/aire/setup/mg_gpu_double/bin/mg_g_gpu
+ls -l $G/speed_tests/aire/setup/mg_gpu_double/bin/mg_g_gpu
 ```
 
 </details>
@@ -2778,7 +2779,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by aire_build.sh)
-BIN="$PATH_TO_REPO/glob/mg_gpu_double/bin/mg_g_gpu"
+BIN="$PATH_TO_REPO/glob/speed_tests/aire/setup/mg_gpu_double/bin/mg_g_gpu"
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
@@ -2841,7 +2842,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_gpu_single/bin/mg_g_gpus`** (MAXQ 12, `makemg gpus`)
+**Build: `speed_tests/aire/setup/mg_gpu_single/bin/mg_g_gpus`** (MAXQ 12, `makemg gpus`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -2896,7 +2897,7 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the GPU, single precision on the card -> mg_gpu_single/bin/mg_g_gpus
+# Build mg_g for the GPU, single precision on the card -> speed_tests/aire/setup/mg_gpu_single/bin/mg_g_gpus
 # (only the card works in single; the rest of the program is still double)
 # Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
@@ -2904,8 +2905,8 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 set -e
 
 # the glob directory
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
 
 # load the compilers, MPI and CUDA (the same module is used to run)
@@ -2917,8 +2918,8 @@ cd $G
 tcsh -c 'source _cshrc; cd mg_g; ./makemg gpus'
 
 # copy the program into this folder
-cp $G/mg_g/bin/mg_g_gpus $G/mg_gpu_single/bin/mg_g_gpus
-ls -l $G/mg_gpu_single/bin/mg_g_gpus
+cp $G/mg_g/bin/mg_g_gpus $G/speed_tests/aire/setup/mg_gpu_single/bin/mg_g_gpus
+ls -l $G/speed_tests/aire/setup/mg_gpu_single/bin/mg_g_gpus
 ```
 
 </details>
@@ -2959,7 +2960,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by aire_build.sh)
-BIN="$PATH_TO_REPO/glob/mg_gpu_single/bin/mg_g_gpus"
+BIN="$PATH_TO_REPO/glob/speed_tests/aire/setup/mg_gpu_single/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
@@ -3022,7 +3023,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_gpu_double_q7/bin/mg_g_gpu`** (MAXQ 7, `makemg gpu`)
+**Build: `speed_tests/aire/setup/mg_gpu_double_q7/bin/mg_g_gpu`** (MAXQ 7, `makemg gpu`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -3077,16 +3078,16 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the GPU, double precision on the card, with MAXQ 7 -> mg_gpu_double_q7/bin/mg_g_gpu
+# Build mg_g for the GPU, double precision on the card, with MAXQ 7 -> speed_tests/aire/setup/mg_gpu_double_q7/bin/mg_g_gpu
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
 # Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
-HERE=$G/mg_gpu_double_q7
+HERE=$G/speed_tests/aire/setup/mg_gpu_double_q7
 
 # load the compilers and MPI (the same module is used to run)
 module purge
@@ -3158,7 +3159,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by aire_build.sh)
-BIN="$PATH_TO_REPO/glob/mg_gpu_double_q7/bin/mg_g_gpu"
+BIN="$PATH_TO_REPO/glob/speed_tests/aire/setup/mg_gpu_double_q7/bin/mg_g_gpu"
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
@@ -3221,7 +3222,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_gpu_single_q7/bin/mg_g_gpus`** (MAXQ 7, `makemg gpus`)
+**Build: `speed_tests/aire/setup/mg_gpu_single_q7/bin/mg_g_gpus`** (MAXQ 7, `makemg gpus`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -3276,16 +3277,16 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the GPU, single precision on the card, with MAXQ 7 -> mg_gpu_single_q7/bin/mg_g_gpus
+# Build mg_g for the GPU, single precision on the card, with MAXQ 7 -> speed_tests/aire/setup/mg_gpu_single_q7/bin/mg_g_gpus
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
 # Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
-HERE=$G/mg_gpu_single_q7
+HERE=$G/speed_tests/aire/setup/mg_gpu_single_q7
 
 # load the compilers and MPI (the same module is used to run)
 module purge
@@ -3357,7 +3358,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by aire_build.sh)
-BIN="$PATH_TO_REPO/glob/mg_gpu_single_q7/bin/mg_g_gpus"
+BIN="$PATH_TO_REPO/glob/speed_tests/aire/setup/mg_gpu_single_q7/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
@@ -3420,7 +3421,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_gpu_single_q7/bin/mg_g_gpus`** (MAXQ 7, `makemg gpus`)
+**Build: `speed_tests/aire/setup/mg_gpu_single_q7/bin/mg_g_gpus`** (MAXQ 7, `makemg gpus`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -3475,16 +3476,16 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the GPU, single precision on the card, with MAXQ 7 -> mg_gpu_single_q7/bin/mg_g_gpus
+# Build mg_g for the GPU, single precision on the card, with MAXQ 7 -> speed_tests/aire/setup/mg_gpu_single_q7/bin/mg_g_gpus
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
 # Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
-HERE=$G/mg_gpu_single_q7
+HERE=$G/speed_tests/aire/setup/mg_gpu_single_q7
 
 # load the compilers and MPI (the same module is used to run)
 module purge
@@ -3556,7 +3557,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the binary (made by aire_build.sh)
-BIN="$PATH_TO_REPO/glob/mg_gpu_single_q7/bin/mg_g_gpus"
+BIN="$PATH_TO_REPO/glob/speed_tests/aire/setup/mg_gpu_single_q7/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
@@ -3620,7 +3621,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_cpu_double_q64/bin/mg_g`** (MAXQ 64, `makemg mpi`)
+**Build: `speed_tests/aire/setup/mg_cpu_double_q64/bin/mg_g`** (MAXQ 64, `makemg mpi`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -3675,16 +3676,16 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the CPU, double precision, with MAXQ 64 -> mg_cpu_double_q64/bin/mg_g
+# Build mg_g for the CPU, double precision, with MAXQ 64 -> speed_tests/aire/setup/mg_cpu_double_q64/bin/mg_g
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold (on the GPU too: GQ = MAXQ). 64 is
 # for runs with many scalars (e.g. Sod + 50 scalars needs 57); the normal tree has 12.
 # Run:  bash aire_build.sh   (on the login node; takes about a minute)
 
 # the glob directory and this folder
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
-HERE=$G/mg_cpu_double_q64
+HERE=$G/speed_tests/aire/setup/mg_cpu_double_q64
 
 # load the compilers and MPI (the same module is used to run)
 module purge
@@ -3752,7 +3753,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
 # full path of the MAXQ 64 mg_g (made by aire_build.sh)
-BIN="$PATH_TO_REPO/glob/mg_cpu_double_q64/bin/mg_g"
+BIN="$PATH_TO_REPO/glob/speed_tests/aire/setup/mg_cpu_double_q64/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
@@ -3828,7 +3829,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_gpu_single_q64/bin/mg_g_gpus`** (MAXQ 64, `makemg gpus`)
+**Build: `speed_tests/aire/setup/mg_gpu_single_q64/bin/mg_g_gpus`** (MAXQ 64, `makemg gpus`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -3883,16 +3884,16 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the GPU, single precision on the card, with MAXQ 64 -> mg_gpu_single_q64/bin/mg_g_gpus
+# Build mg_g for the GPU, single precision on the card, with MAXQ 64 -> speed_tests/aire/setup/mg_gpu_single_q64/bin/mg_g_gpus
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold (on the GPU too: GQ = MAXQ). 64 is
 # for runs with many scalars (e.g. Sod + 50 scalars needs 57); the normal tree has 12.
 # Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
-HERE=$G/mg_gpu_single_q64
+HERE=$G/speed_tests/aire/setup/mg_gpu_single_q64
 
 # load the compilers and MPI (the same module is used to run)
 module purge
@@ -3924,7 +3925,7 @@ ls -l $HERE/bin/mg_g_gpus
 
 </details>
 
-**Build: `mg_gpu_double_q64/bin/mg_g_gpu`** (MAXQ 64, `makemg gpu`)
+**Build: `speed_tests/aire/setup/mg_gpu_double_q64/bin/mg_g_gpu`** (MAXQ 64, `makemg gpu`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -3979,16 +3980,16 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the GPU, double precision on the card, with MAXQ 64 -> mg_gpu_double_q64/bin/mg_g_gpu
+# Build mg_g for the GPU, double precision on the card, with MAXQ 64 -> speed_tests/aire/setup/mg_gpu_double_q64/bin/mg_g_gpu
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold (on the GPU too: GQ = MAXQ). 64 is
 # for runs with many scalars (e.g. Sod + 50 scalars needs 57); the normal tree has 12.
 # Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
-HERE=$G/mg_gpu_double_q64
+HERE=$G/speed_tests/aire/setup/mg_gpu_double_q64
 
 # load the compilers and MPI (the same module is used to run)
 module purge
@@ -4058,8 +4059,8 @@ module load cuda/12.6.2
 
 # the two MAXQ 64 GPU programs (made by aire_build.sh in each folder)
 G="$PATH_TO_REPO/glob"
-BIN_S=$G/mg_gpu_single_q64/bin/mg_g_gpus
-BIN_D=$G/mg_gpu_double_q64/bin/mg_g_gpu
+BIN_S=$G/speed_tests/aire/setup/mg_gpu_single_q64/bin/mg_g_gpus
+BIN_D=$G/speed_tests/aire/setup/mg_gpu_double_q64/bin/mg_g_gpu
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
@@ -4131,7 +4132,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_cpu_double_q7/bin/mg_g`** (MAXQ 7, `makemg mpi`)
+**Build: `speed_tests/aire/setup/mg_cpu_double_q7/bin/mg_g`** (MAXQ 7, `makemg mpi`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -4186,16 +4187,16 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the CPU, double precision, with MAXQ 7 -> mg_cpu_double_q7/bin/mg_g
+# Build mg_g for the CPU, double precision, with MAXQ 7 -> speed_tests/aire/setup/mg_cpu_double_q7/bin/mg_g
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
 # Run:  bash aire_build.sh   (on the login node; takes about a minute)
 
 # the glob directory and this folder
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
-HERE=$G/mg_cpu_double_q7
+HERE=$G/speed_tests/aire/setup/mg_cpu_double_q7
 
 # load the compilers and MPI (the same module is used to run)
 module purge
@@ -4264,7 +4265,7 @@ module purge
 module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 
 # full path of the MAXQ 7 mg_g (made by aire_build.sh)
-BIN="$PATH_TO_REPO/glob/mg_cpu_double_q7/bin/mg_g"
+BIN="$PATH_TO_REPO/glob/speed_tests/aire/setup/mg_cpu_double_q7/bin/mg_g"
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
@@ -4340,7 +4341,7 @@ cn 0.3		! 3D: summed Courant 0.9
 users
 ```
 
-**Build: `mg_gpu_single_q7/bin/mg_g_gpus`** (MAXQ 7, `makemg gpus`)
+**Build: `speed_tests/aire/setup/mg_gpu_single_q7/bin/mg_g_gpus`** (MAXQ 7, `makemg gpus`)
 
 Modules and environment variables (set by `module load` and `source _cshrc` before `makemg`):
 
@@ -4395,16 +4396,16 @@ mpic++ -Ikpp_obj -o linux/mg linux/*.o \
 
 ```bash
 #!/bin/bash
-# Build mg_g for the GPU, single precision on the card, with MAXQ 7 -> mg_gpu_single_q7/bin/mg_g_gpus
+# Build mg_g for the GPU, single precision on the card, with MAXQ 7 -> speed_tests/aire/setup/mg_gpu_single_q7/bin/mg_g_gpus
 # MAXQ (in mg_g/struct.h) is how many values each cell can hold. 7 is the smallest that works
 # for 3D gas (5 variables + 2 extras) and is what Sam used for the speed slide; the normal tree has 12.
 # Run:  bash aire_build.sh   (on the login node; no GPU needed to build)
 
 # the glob directory and this folder
-# machine-correct paths (PATH_TO_REPO = the calcs directory)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../env.sh"
+# machine-correct paths (PATH_TO_REPO = the calcs directory, five levels up from speed_tests/aire/setup/<build>)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../../env.sh"
 G="$PATH_TO_REPO/glob"
-HERE=$G/mg_gpu_single_q7
+HERE=$G/speed_tests/aire/setup/mg_gpu_single_q7
 
 # load the compilers and MPI (the same module is used to run)
 module purge
@@ -4474,7 +4475,7 @@ module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2
 module load cuda/12.6.2
 
 # full path of the MAXQ 7 single precision GPU program (made by aire_build.sh)
-BIN="$PATH_TO_REPO/glob/mg_gpu_single_q7/bin/mg_g_gpus"
+BIN="$PATH_TO_REPO/glob/speed_tests/aire/setup/mg_gpu_single_q7/bin/mg_g_gpus"
 
 # make a new directory for this job's output, named after the job number, and go into it
 RUN_BASE="$PATH_TO_OUTPUT_DATA/$(basename "$SLURM_SUBMIT_DIR")"
