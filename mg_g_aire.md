@@ -8,26 +8,26 @@ Speeds are in **cell updates per second**: cells × time steps ÷ wall-clock tim
 
 ## Contents
 
-- [Method](#method)
-  - [Test problem](#test-problem)
-  - [Hardware](#hardware)
-  - [Builds](#builds)
-    - [Programs](#programs)
-    - [Compilers, flags and libraries](#compilers-flags-and-libraries)
-  - [How the GPU code works](#how-the-gpu-code-works)
-  - [How the domain is split](#how-the-domain-is-split)
-  - [Timing](#timing)
-  - [Tests](#tests)
-- [Results](#results)
-  - [CPU: one job over more cores (double precision)](#cpu-one-job-over-more-cores-double-precision)
-  - [CPU: many separate 1-core jobs at once ($100^3$, double)](#cpu-many-separate-1-core-jobs-at-once-1003-double)
-  - [GPU: one L40S and one core](#gpu-one-l40s-and-one-core)
-  - [GPU: several L40S on 2 nodes ($630^3$ = 2.5e8 cells, MAXQ 7, MPI over TCP)](#gpu-several-l40s-on-2-nodes-6303--25e8-cells-maxq-7-mpi-over-tcp)
-  - [Sod with 50 scalars ($200^3$, MAXQ 64, 57 values per cell)](#sod-with-50-scalars-2003-maxq-64-57-values-per-cell)
-  - [Planar Sod, 400 × 400 × 800 (1.28e8 cells, MAXQ 7)](#planar-sod-400--400--800-128e8-cells-maxq-7)
-  - [Memory](#memory)
-  - [CPU node vs GPU, and Aire vs the slide](#cpu-node-vs-gpu-and-aire-vs-the-slide)
-- [Appendix: inputs, builds and scripts of each case](#appendix-inputs-builds-and-scripts-of-each-case)
+- [1. Method](#1-method)
+  - [1.1 Test problem](#11-test-problem)
+  - [1.2 Hardware](#12-hardware)
+  - [1.3 Builds](#13-builds)
+    - [1.3.1 Programs](#131-programs)
+    - [1.3.2 Compilers, flags and libraries](#132-compilers-flags-and-libraries)
+  - [1.4 How the GPU code works](#14-how-the-gpu-code-works)
+  - [1.5 How the domain is split](#15-how-the-domain-is-split)
+  - [1.6 Timing](#16-timing)
+  - [1.7 Tests](#17-tests)
+- [2. Results](#2-results)
+  - [2.1 CPU: one job over more cores (double precision)](#21-cpu-one-job-over-more-cores-double-precision)
+  - [2.2 CPU: many separate 1-core jobs at once ($100^3$, double)](#22-cpu-many-separate-1-core-jobs-at-once-1003-double)
+  - [2.3 GPU: one L40S and one core](#23-gpu-one-l40s-and-one-core)
+  - [2.4 GPU: several L40S on 2 nodes ($630^3$ = 2.5e8 cells, MAXQ 7, MPI over TCP)](#24-gpu-several-l40s-on-2-nodes-6303--25e8-cells-maxq-7-mpi-over-tcp)
+  - [2.5 Sod with 50 scalars ($200^3$, MAXQ 64, 57 values per cell)](#25-sod-with-50-scalars-2003-maxq-64-57-values-per-cell)
+  - [2.6 Planar Sod, 400 × 400 × 800 (1.28e8 cells, MAXQ 7)](#26-planar-sod-400--400--800-128e8-cells-maxq-7)
+  - [2.7 Memory](#27-memory)
+  - [2.8 CPU node vs GPU, and Aire vs the slide](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
+- [Appendix A. Inputs, builds and scripts of each case](#appendix-a-inputs-builds-and-scripts-of-each-case)
   - [A1. CPU, one MPI job, MAXQ 12](#a1-cpu-one-mpi-job-maxq-12)
   - [A2. CPU, one MPI job, MAXQ 7](#a2-cpu-one-mpi-job-maxq-7)
   - [A3. CPU, separate 1-core jobs, MAXQ 12](#a3-cpu-separate-1-core-jobs-maxq-12)
@@ -47,9 +47,9 @@ Speeds are in **cell updates per second**: cells × time steps ÷ wall-clock tim
   - [A17. CPU, planar Sod, MAXQ 7](#a17-cpu-planar-sod-maxq-7)
   - [A18. One GPU, planar Sod, single, MAXQ 7](#a18-one-gpu-planar-sod-single-maxq-7)
 
-## Method
+## 1. Method
 
-### Test problem
+### 1.1 Test problem
 
 - 3D spherical Sod shock tube on a uniform grid (one level, no refinement: `refcrit -1`,
   `derefcrit 0`), no gravity, explicit second-order scheme.
@@ -69,6 +69,8 @@ Speeds are in **cell updates per second**: cells × time steps ÷ wall-clock tim
 **How it is run.** mg_g reads commands from a small input file on standard input. `march n` takes
 n time steps:
 
+**Table 1.** Commands mg_g reads in each kind of run
+
 | Run | Commands | Steps |
 |---|---|---|
 | CPU scaling (one MPI job) | `$read sod3`, `norepart`, `march 3`, `march 20`, `q` | 3 to settle, then 20 timed |
@@ -82,7 +84,9 @@ n time steps:
   time t = 0.0857 after 123 steps on $400^3$, and 0.0540 on $630^3$. They measure speed, not the
   solution.
 
-### Hardware
+### 1.2 Hardware
+
+**Table 2.** Aire's CPU and GPU nodes
 
 | | CPU node | GPU node |
 |---|---|---|
@@ -93,7 +97,7 @@ n time steps:
 Inside a CPU node, 7 cores share one L3 cache (a "chiplet", 24 in all), and 21 cores (3 chiplets)
 share one set of memory channels (a NUMA domain, 8 in all).
 
-### Builds
+### 1.3 Builds
 
 - One source, three programs: CPU (`makemg mpi`), GPU with double-precision arithmetic on the card
   (`makemg gpu`), GPU with single precision on the card (`makemg gpus`). The CPU side is always
@@ -103,12 +107,14 @@ share one set of memory channels (a NUMA domain, 8 in all).
   runs with many scalars, e.g. Sod + 50 scalars needs 57).
 - Built for the L40S (`sm_89`) with the Aire module `openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2`.
 
-#### Programs
+#### 1.3.1 Programs
 
 MAXQ is fixed when mg_g is compiled (`#define MAXQ` in `mg_g/struct.h` sets the size of arrays in
 every cell and face), so there is one program per MAXQ. The GPU code's limit on values per cell
 follows it (`GQ = MAXQ` in `gpu.cu`). Each folder's `build.sh` sets MAXQ for its own build only and
 puts `struct.h` back to 12. Paths are relative to the `mg_glob` directory:
+
+**Table 3.** The nine programs, by MAXQ and precision
 
 | MAXQ | CPU (double) | GPU, double on the card | GPU, single on the card |
 |---|---|---|---|
@@ -127,12 +133,12 @@ puts `struct.h` back to 12. Paths are relative to the `mg_glob` directory:
     with the 24 Nov build); the previous programs are kept as `*.pre_*`.
 - For another MAXQ, copy a `_q64` folder and change the number in its `build.sh`.
 
-#### Compilers, flags and libraries
+#### 1.3.2 Compilers, flags and libraries
 
 All three programs are built by Sam's `makemg` from `src/Makefile`, after `module purge` and
 `module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2`. Below, `$mg` is the `mg_glob` directory.
 
-**Tools**
+**Table 4.** Compilers and MPI
 
 | Tool | Version |
 |---|---|
@@ -140,7 +146,7 @@ All three programs are built by Sam's `makemg` from `src/Makefile`, after `modul
 | MPI (`mpicc`, `mpic++` wrap GCC 13.2.0) | Open MPI 5.0.6 |
 | CUDA (`nvcc`, `libcudart`) | CUDA 12.6 (V12.6.77), from `/opt/apps/pkg/compilers/cuda/12.6.2` |
 
-**Compiling mg_g**
+**Table 5.** Compiler and flags for each source file
 
 | Source files | Compiler | Flags |
 |---|---|---|
@@ -162,6 +168,8 @@ All three programs are built by Sam's `makemg` from `src/Makefile`, after `modul
 
 Everything is linked with `mpic++ -Ikpp_obj`, against:
 
+**Table 6.** Libraries linked into mg_g
+
 | Library | What it is | How it was built |
 |---|---|---|
 | `$mg/lib/dparcmpi.a` | Sam's parallel library (parc, MPI version) | `mpicc -O3 -w -Wno-write-strings -DDOUBLE -I$mg/lib -DPARC_MPI` (`Createlib`) |
@@ -178,7 +186,7 @@ Everything is linked with `mpic++ -Ikpp_obj`, against:
   against them, so `Createlib` adds those links in `$mg/lib/syslibs`, which is linked with
   `-L$mg/lib/syslibs`.
 
-### How the GPU code works
+### 1.4 How the GPU code works
 
 The GPU path covers uniform Cartesian grids only. Typing `gpu` in mg_g switches it on, and each
 `march` then runs on the card(s). The CPU side keeps the whole grid, in double precision, in its
@@ -220,7 +228,7 @@ the start, the primitives after the half step, and the slopes. They go card → 
 (primitives, slopes, fluxes, rates) are 4-byte numbers. The solution stored on the card stays
 double, and so does the CPU side.
 
-### How the domain is split
+### 1.5 How the domain is split
 
 mg_g splits a uniform grid into **slabs of planes of the last coordinate listed** in the `.dat` file,
 one slab per MPI process. In every problem here Z is listed last, so each process gets a range of
@@ -311,7 +319,7 @@ z = 50, so the shock runs up and the rarefaction runs down **across** the slab b
    free (outflow) on every face; the GPU run holds the whole grid on one card
 ```
 
-### Timing
+### 1.6 Timing
 
 - **CPU:** `march 3` to settle, then `march 20` timed. The speed is mg_g's "wall clock speed" for
   the timed march.
@@ -320,7 +328,7 @@ z = 50, so the shock runs up and the rarefaction runs down **across** the slab b
 - **Checks:** every run of the same grid reached the same simulated time, whatever the number of
   processes, cards, MAXQ or precision.
 
-### Tests
+### 1.7 Tests
 
 **Where they are.** All test scripts, inputs and results are in `glob/speed_tests/` (moved there on
 30 Nov). Each folder there is named after the build its tests use. The programs stay in the build
@@ -336,7 +344,7 @@ node and between nodes. Inside a node the runs use shared memory (`--mca pml ob1
 and between nodes plain TCP (`--mca pml ob1 --mca btl self,sm,tcp`). Processes are bound to cores
 (`--bind-to core`, filled in order), and the CPU runs use `norepart`.
 
-**All test cases** (the inputs, build and script of each are in the [Appendix](#appendix-inputs-builds-and-scripts-of-each-case))
+**Table 7.** All test cases (the inputs, build and script of each are in the [Appendix](#appendix-a-inputs-builds-and-scripts-of-each-case))
 
 | Folder in `speed_tests/` | Script | Problem | How it runs | Jobs |
 |---|---|---|---|---|
@@ -353,7 +361,7 @@ and between nodes plain TCP (`--mca pml ob1 --mca btl self,sm,tcp`). Processes a
 | `mg_cpu_double_q7` | `sodlast.sbatch` | planar Sod, 400 × 400 × 800 | 8, 16, 32, 64, 128 cores, one run after another, on a booked whole node | 9674624 |
 | `mg_gpu_single_q7` | `sodlast.sbatch` | planar Sod, 400 × 400 × 800 | 1 card, 1 core, single | 9674625 |
 
-**Input files**
+**Table 8.** Input files
 
 | File | Problem |
 |---|---|
@@ -379,9 +387,11 @@ t = 0.4 (CPU) and 2.3 (GPU).
   processes' file names come out garbled (seen with a path of about 100 characters). Use a short path.
 - `*.pre_halo` scripts are the versions from before the 26 Nov MPI fix, kept for reference.
 
-## Results
+## 2. Results
 
-### CPU: one job over more cores (double precision)
+### 2.1 CPU: one job over more cores (double precision)
+
+**Table 9.** CPU, one MPI job over more cores: cell updates per second
 
 | Processes | $100^3$ MAXQ 12 | $100^3$ MAXQ 7 | $200^3$ MAXQ 12 | $200^3$ MAXQ 7 | $400^3$ MAXQ 12 | $400^3$ MAXQ 7 |
 |---|---|---|---|---|---|---|
@@ -405,7 +415,9 @@ or $200^3$; not yet understood.
 - Bigger grids scale a little better (more work per process for the same communication).
 - MAXQ 7 and 12 are within about 10%, with no consistent difference.
 
-### CPU: many separate 1-core jobs at once ($100^3$, double)
+### 2.2 CPU: many separate 1-core jobs at once ($100^3$, double)
+
+**Table 10.** CPU, many separate 1-core jobs at once ($100^3$): cell updates per second
 
 | Jobs at once | Each job, MAXQ 12 | All together, MAXQ 12 | Each job, MAXQ 7 | All together, MAXQ 7 |
 |---|---|---|---|---|
@@ -426,7 +438,9 @@ or $200^3$; not yet understood.
 - Spreading MPI processes over chiplets (`--map-by l3cache` or `--map-by numa`) should help at low
   core counts; not tested.
 
-### GPU: one L40S and one core
+### 2.3 GPU: one L40S and one core
+
+**Table 11.** One L40S and one core: cell updates per second
 
 | Precision (on the card) | MAXQ | $100^3$ | $200^3$ | $400^3$ |
 |---|---|---|---|---|
@@ -444,9 +458,11 @@ or $200^3$; not yet understood.
 - **Speed per cell hardly depends on grid size.** The copy to the card and back costs about 30 s per
   `march` at $400^3$.
 
-### GPU: several L40S on 2 nodes ($630^3$ = 2.5e8 cells, MAXQ 7, MPI over TCP)
+### 2.4 GPU: several L40S on 2 nodes ($630^3$ = 2.5e8 cells, MAXQ 7, MPI over TCP)
 
 One process and one core per card. $630^3$ needs 2 GPU nodes for its main memory (about 206 GB per node).
+
+**Table 12.** Several L40S on 2 nodes ($630^3$, MAXQ 7)
 
 | Cards | Precision (on the cards) | Time per step | Speed | Per card |
 |---|---|---|---|---|
@@ -460,11 +476,13 @@ One process and one core per card. $630^3$ needs 2 GPU nodes for its main memory
 - The copy cost per `march` is about 22 s with 6 cards and about 110 s with 2, because it scales with
   the size of each card's slab.
 
-### Sod with 50 scalars ($200^3$, MAXQ 64, 57 values per cell)
+### 2.5 Sod with 50 scalars ($200^3$, MAXQ 64, 57 values per cell)
 
 The $200^3$ Sod carrying 50 advected scalars (`CASE SCALAR`, `SCALARS 50 ADVECT 50`), with the MAXQ 64
 programs, compared with the plain $200^3$ Sod (7 values per cell). CPU: one MPI job on 8–64 cores of
 a booked whole node, double. GPU: one card and one core.
+
+**Table 13.** Sod with 50 scalars against plain Sod ($200^3$): cell updates per second
 
 | Run | 50 scalars | Plain Sod | Slowdown |
 |---|---|---|---|
@@ -484,11 +502,13 @@ a booked whole node, double. GPU: one card and one core.
   times in single), against about 11 times for the plain Sod.
 - Main memory: 4.6 kB per cell on the GPU node (36.5 GB at $200^3$).
 
-### Planar Sod, 400 × 400 × 800 (1.28e8 cells, MAXQ 7)
+### 2.6 Planar Sod, 400 × 400 × 800 (1.28e8 cells, MAXQ 7)
 
 Planar Sod (`CASE SODLAST`) on x, y from −25 to 25 and z from 0 to 100, cells of 0.125, interface at
 z = 50. The processes get slabs of x–y planes, so the waves cross them. CPU: one MPI job on 8–128
 cores of a booked whole node, double. GPU: one card and one core, single.
+
+**Table 14.** Planar Sod, 400 × 400 × 800: cell updates per second
 
 | Run | Speed | Times 8 cores |
 |---|---|---|
@@ -508,7 +528,9 @@ cores of a booked whole node, double. GPU: one card and one core, single.
   from using several cards, not from the newer code.
 - The fixed cost per `march` is about 64 s here (1.28e8 cells handled by one core).
 
-### Memory
+### 2.7 Memory
+
+**Table 15.** Main memory per cell
 
 | Run | Main memory per cell | Case |
 |---|---|---|
@@ -522,7 +544,9 @@ cores of a booked whole node, double. GPU: one card and one core, single.
 - The largest grid on one GPU node (240 GB usable) is about $500^3$ (MAXQ 12) or $520^3$ (MAXQ 7).
   $630^3$ needs 2 GPU nodes, and $800^3$ needs 4–5.
 
-### CPU node vs GPU, and Aire vs the slide
+### 2.8 CPU node vs GPU, and Aire vs the slide
+
+**Table 16.** Aire against the desktop on the slide: cell updates per second
 
 | | Precision | Aire | Slide (Ryzen 9 9950X / RTX 5060) | Case |
 |---|---|---|---|---|
@@ -547,7 +571,7 @@ cores of a booked whole node, double. GPU: one card and one core, single.
 - **With many species the card's lead shrinks:** with 50 scalars ($200^3$), one card in double is only 2.4
   times 64 CPU cores (see "Sod with 50 scalars" above).
 
-## Appendix: inputs, builds and scripts of each case
+## Appendix A. Inputs, builds and scripts of each case
 
 Every case reported above, with its input file(s), how its program was built, and the exact Slurm
 script it was run with, copied from `glob/` on 2 Dec 2026. The flags were the same in every build
@@ -557,7 +581,7 @@ of a folder; only the mg_g source changed between builds (see "Programs").
 
 Job(s) 9624248. Script `speed_tests/mg_cpu_double/cpu_scaling.sbatch`.
 
-**Results:** [CPU: one job over more cores](#cpu-one-job-over-more-cores-double-precision) (MAXQ 12 columns); [Sod with 50 scalars](#sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (plain Sod column, CPU rows); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+**Results:** [Table 9 (2.1)](#21-cpu-one-job-over-more-cores-double-precision) (MAXQ 12 columns); [Table 13 (2.5)](#25-sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (plain Sod column, CPU rows); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -809,7 +833,7 @@ cat speeds.txt
 
 Job(s) 9624288. Script `speed_tests/mg_cpu_double_q7/cpu_scaling.sbatch`.
 
-**Results:** [CPU: one job over more cores](#cpu-one-job-over-more-cores-double-precision) (MAXQ 7 columns); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+**Results:** [Table 9 (2.1)](#21-cpu-one-job-over-more-cores-double-precision) (MAXQ 7 columns); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -1076,7 +1100,7 @@ cat speeds.txt
 
 Job(s) 9624249. Script `speed_tests/mg_cpu_double/independent.sbatch`.
 
-**Results:** [CPU: many separate 1-core jobs](#cpu-many-separate-1-core-jobs-at-once-1003-double) (MAXQ 12 columns); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+**Results:** [Table 10 (2.2)](#22-cpu-many-separate-1-core-jobs-at-once-1003-double) (MAXQ 12 columns); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -1254,7 +1278,7 @@ cat speeds.txt
 
 Job(s) 9624289. Script `speed_tests/mg_cpu_double_q7/independent.sbatch`.
 
-**Results:** [CPU: many separate 1-core jobs](#cpu-many-separate-1-core-jobs-at-once-1003-double) (MAXQ 7 columns)
+**Results:** [Table 10 (2.2)](#22-cpu-many-separate-1-core-jobs-at-once-1003-double) (MAXQ 7 columns)
 
 **Input file(s)**
 
@@ -1447,7 +1471,7 @@ cat speeds.txt
 
 Job(s) 9627465. Script `speed_tests/mg_cpu_double/one_core_400.sbatch`.
 
-**Results:** [CPU: one job over more cores](#cpu-one-job-over-more-cores-double-precision) ($400^3$ MAXQ 12, 1 process, marked *)
+**Results:** [Table 9 (2.1)](#21-cpu-one-job-over-more-cores-double-precision) ($400^3$ MAXQ 12, 1 process, marked *)
 
 **Input file(s)**
 
@@ -1611,7 +1635,7 @@ cat speeds.txt
 
 Job(s) 9624225. Script `speed_tests/mg_gpu_double/gpu_speed.sbatch`.
 
-**Results:** [GPU: one L40S and one core](#gpu-one-l40s-and-one-core) (double, MAXQ 12, $100^3$ and $200^3$); [Sod with 50 scalars](#sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (plain Sod column, double); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+**Results:** [Table 11 (2.3)](#23-gpu-one-l40s-and-one-core) (double, MAXQ 12, $100^3$ and $200^3$); [Table 13 (2.5)](#25-sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (plain Sod column, double); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -1819,7 +1843,7 @@ cat speeds.txt
 
 Job(s) 9624226. Script `speed_tests/mg_gpu_single/gpu_speed.sbatch`.
 
-**Results:** [GPU: one L40S and one core](#gpu-one-l40s-and-one-core) (single, MAXQ 12, $100^3$ and $200^3$); [Sod with 50 scalars](#sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (plain Sod column, single); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+**Results:** [Table 11 (2.3)](#23-gpu-one-l40s-and-one-core) (single, MAXQ 12, $100^3$ and $200^3$); [Table 13 (2.5)](#25-sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (plain Sod column, single); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -2028,7 +2052,7 @@ cat speeds.txt
 
 Job(s) 9624290. Script `speed_tests/mg_gpu_double_q7/gpu_speed.sbatch`.
 
-**Results:** [GPU: one L40S and one core](#gpu-one-l40s-and-one-core) (double, MAXQ 7); [Memory](#memory)
+**Results:** [Table 11 (2.3)](#23-gpu-one-l40s-and-one-core) (double, MAXQ 7); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -2251,7 +2275,7 @@ cat speeds.txt
 
 Job(s) 9624291. Script `speed_tests/mg_gpu_single_q7/gpu_speed.sbatch`.
 
-**Results:** [GPU: one L40S and one core](#gpu-one-l40s-and-one-core) (single, MAXQ 7); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+**Results:** [Table 11 (2.3)](#23-gpu-one-l40s-and-one-core) (single, MAXQ 7); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -2474,7 +2498,7 @@ cat speeds.txt
 
 Job(s) 9627466. Script `speed_tests/mg_gpu_double/gpu_400.sbatch`.
 
-**Results:** [GPU: one L40S and one core](#gpu-one-l40s-and-one-core) (double, MAXQ 12, $400^3$); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+**Results:** [Table 11 (2.3)](#23-gpu-one-l40s-and-one-core) (double, MAXQ 12, $400^3$); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -2642,7 +2666,7 @@ cat speeds.txt
 
 Job(s) 9627467. Script `speed_tests/mg_gpu_single/gpu_400.sbatch`.
 
-**Results:** [GPU: one L40S and one core](#gpu-one-l40s-and-one-core) (single, MAXQ 12, $400^3$); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+**Results:** [Table 11 (2.3)](#23-gpu-one-l40s-and-one-core) (single, MAXQ 12, $400^3$); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -2811,7 +2835,7 @@ cat speeds.txt
 
 Job(s) 9637625. Script `speed_tests/mg_gpu_double_q7/mgpu_630.sbatch`.
 
-**Results:** [GPU: several L40S on 2 nodes](#gpu-several-l40s-on-2-nodes-6303--25e8-cells-maxq-7-mpi-over-tcp) (6 cards, double); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+**Results:** [Table 12 (2.4)](#24-gpu-several-l40s-on-2-nodes-6303--25e8-cells-maxq-7-mpi-over-tcp) (6 cards, double); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -2998,7 +3022,7 @@ cat speeds.txt
 
 Job(s) 9637624. Script `speed_tests/mg_gpu_single_q7/mgpu_630.sbatch`.
 
-**Results:** [GPU: several L40S on 2 nodes](#gpu-several-l40s-on-2-nodes-6303--25e8-cells-maxq-7-mpi-over-tcp) (6 cards, single); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+**Results:** [Table 12 (2.4)](#24-gpu-several-l40s-on-2-nodes-6303--25e8-cells-maxq-7-mpi-over-tcp) (6 cards, single); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -3185,7 +3209,7 @@ cat speeds.txt
 
 Job(s) 9657388. Script `speed_tests/mg_gpu_single_q7/mgpu2_630.sbatch`.
 
-**Results:** [GPU: several L40S on 2 nodes](#gpu-several-l40s-on-2-nodes-6303--25e8-cells-maxq-7-mpi-over-tcp) (2 cards, single); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+**Results:** [Table 12 (2.4)](#24-gpu-several-l40s-on-2-nodes-6303--25e8-cells-maxq-7-mpi-over-tcp) (2 cards, single); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -3372,7 +3396,7 @@ cat speeds.txt
 
 Job(s) 9659058. Script `speed_tests/mg_cpu_double_q64/s50_200.sbatch`.
 
-**Results:** [Sod with 50 scalars](#sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (CPU rows, 50 scalars column)
+**Results:** [Table 13 (2.5)](#25-sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (CPU rows, 50 scalars column)
 
 **Input file(s)**
 
@@ -3568,7 +3592,7 @@ cat speeds.txt
 
 Job(s) 9659059. Script `speed_tests/mg_gpu_single_q64/s50_200.sbatch`.
 
-**Results:** [Sod with 50 scalars](#sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (L40S rows, 50 scalars column); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+**Results:** [Table 13 (2.5)](#25-sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (L40S rows, 50 scalars column); [Table 15 (2.7)](#27-memory); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -3853,7 +3877,7 @@ cat speeds.txt
 
 Job(s) 9674624. Script `speed_tests/mg_cpu_double_q7/sodlast.sbatch`.
 
-**Results:** [Planar Sod](#planar-sod-400--400--800-128e8-cells-maxq-7) (CPU rows); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+**Results:** [Table 14 (2.6)](#26-planar-sod-400--400--800-128e8-cells-maxq-7) (CPU rows); [Table 15 (2.7)](#27-memory); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
@@ -4050,7 +4074,7 @@ cat speeds.txt
 
 Job(s) 9674625. Script `speed_tests/mg_gpu_single_q7/sodlast.sbatch`.
 
-**Results:** [Planar Sod](#planar-sod-400--400--800-128e8-cells-maxq-7) (L40S row); [Memory](#memory); [CPU node vs GPU](#cpu-node-vs-gpu-and-aire-vs-the-slide)
+**Results:** [Table 14 (2.6)](#26-planar-sod-400--400--800-128e8-cells-maxq-7) (L40S row); [Table 15 (2.7)](#27-memory); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
 
 **Input file(s)**
 
