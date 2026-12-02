@@ -27,6 +27,7 @@ a single university's own cluster.
 | AWS Hpc8a | cloud | AWS | 2 × AMD EPYC 5th gen (Turin, 96c, up to 4.5 GHz) | 192 | 768 GiB | none | EFA, up to 300 Gb/s | GA Feb 2026 |
 | Azure HBv5 | cloud | Azure | 4 × AMD EPYC 9V64H (Zen 4 + HBM3) | up to 368 | 432 GB HBM3 (6.7 TB/s) | none | InfiniBand (NDR) | GA |
 | Google H4D | cloud | GCP | AMD EPYC Turin (2.7 GHz base, 4.1 GHz max) | 192 | up to 1,488 GB | none | Cloud RDMA, 200 Gb/s | GA Mar 2026 |
+| hermann | local | Home | 1 × Intel Core i5-4570 (Haswell, 4c, 3.2 GHz) | 4 | 7.7 GiB | none (Intel HD 4600 iGPU) | 1 Gb/s Ethernet | In service (always on) |
 
 ---
 
@@ -264,6 +265,33 @@ Sources: [HBv5 docs](https://learn.microsoft.com/en-us/azure/virtual-machines/si
 
 Sources: [H4D GA blog](https://cloud.google.com/blog/products/compute/h4d-vms-now-ga),
 [Compute Engine HPC machines](https://cloud.google.com/compute/docs/hpc-optimized-machines).
+
+---
+
+## Local
+
+### hermann (home machine)
+
+Always-on desktop at home. Collected 2 Dec 2026 from `lscpu`, `free`, `lsblk`, `lspci` and DMI on the machine.
+
+| Component | Specification |
+|---|---|
+| Machine | Dell OptiPlex 3020 (board 04YP6J) |
+| CPU | Intel Core i5-4570 (Haswell, 4th gen), 4 cores / 4 threads (no SMT), 3.2 GHz base, 3.6 GHz turbo, 0.8 GHz min |
+| Cache | 32 KiB L1d and 256 KiB L2 per core; 6 MiB shared L3 |
+| NUMA | 1 node |
+| Vector | AVX2 + FMA3 (no AVX-512) |
+| Memory | 7.7 GiB RAM, 7.9 GiB swap (speed / DIMM layout not read: needs `sudo dmidecode -t memory`) |
+| Storage | 500 GB Seagate ST500DM002 7,200 rpm SATA HDD (not an SSD); 450 GB ext root, ~2% used |
+| GPU | Intel HD Graphics 4600 (integrated) |
+| Network | Realtek RTL8111/8168, 1 Gb/s |
+| OS | Debian 13 (trixie), kernel 6.12.118+deb13-amd64 |
+| CPU governor | `schedutil` (frequency scaling and turbo on) |
+| Toolchain | None installed yet (no gcc / gfortran / MPI) |
+
+Notes for using it: fine for build checks and small single-node tests, not for timings comparable
+with the clusters. Pin the governor to `performance` before timing runs, and expect anything
+I/O-heavy to be limited by the spinning disk.
 
 ---
 
