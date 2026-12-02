@@ -629,18 +629,21 @@ cells, MAXQ 7), with the same scripts and steps as on Aire.
 |---|---|---|---|---|---|
 | $400^2 \times 800$ | 8 CPU cores (400 × 400 × 800) | double | 7.92e6 | 3.21e6 | 2.5 |
 | $400^2 \times 800$ | 16 CPU cores (400 × 400 × 800) | double | 12.4e6 | 5.40e6 | 2.3 |
-| $400^2 \times 800$ | 32 CPU cores (400 × 400 × 800) | double | running (job 948205) | 7.91e6 | |
-| $400^2 \times 800$ | 64 CPU cores (400 × 400 × 800) | double | running (job 948205) | 16.2e6 | |
-| $400^2 \times 800$ | 128 CPU cores (400 × 400 × 800) | double | running (job 948205) | 27.7e6 | |
+| $400^2 \times 800$ | 32 CPU cores (400 × 400 × 800) | double | 19.8e6 | 7.91e6 | 2.5 |
+| $400^2 \times 800$ | 64 CPU cores (400 × 400 × 800) | double | 27.2e6 | 16.2e6 | 1.7 |
+| $400^2 \times 800$ | 128 CPU cores (400 × 400 × 800) | double | **53.6e6** | 27.7e6 | 1.9 |
 | $400^2 \times 800$ | One GPU (400 × 400 × 800) | single | **8.46e8** (H200) | 2.82e8 (L40S) | 3.0 |
 | $400^2 \times 800$ | One GPU (400 × 400 × 800) | double | queued (job 948229) | – | |
 
 - **One H200 is 3.0 times one L40S** in single precision: 100 steps of 1.28e8 cells in 15.1 s
   (march 110 took 37.05 s, march 10 took 21.92 s). The fixed cost per `march` is about 20 s, against 64 s on Aire.
-- **A calder core is about 2.4 times an Aire core** on 8–16 cores (3.2 GHz Turin against 2.2 GHz Genoa-X,
-  and a newer core). Calder has 128 cores per node against Aire's 168, so the CPU test stops at 128.
-- Main memory: 206 GB on the GPU run, 1.61 kB per cell (1.65 kB on Aire).
-- 2 Dec 2026; the remaining rows are added when the jobs finish.
+- **CPU: a calder node is 1.7–2.5 times Aire at the same core count.** 128 calder cores do 5.36e7, 6.8 times
+  8 cores (Aire: 8.6 times). Each doubling gives 1.4–2.0 times the speed; 32 to 64 cores gains least (1.37).
+  Calder has 128 cores per node against Aire's 168, so the CPU test stops at 128.
+- **One H200 (single) is 16 times a whole calder CPU node (double)**; on Aire one L40S was 10 times 128 cores.
+- Main memory: 206 GB on the GPU run (1.61 kB per cell; 1.65 kB on Aire), 224 GB on the CPU runs (1.75 kB, as on Aire).
+- CPU job 948205: 20:31–20:47 on 2 Dec 2026, 16 min for all five runs (on Aire about an hour), no errors.
+  The GPU double row is added when its job runs.
 
 ## Appendix A. Inputs, builds and scripts of each case
 
