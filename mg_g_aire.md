@@ -8,6 +8,7 @@ Speeds are in **cell updates per second**: cells × time steps ÷ wall-clock tim
 
 ## Contents
 
+- [List of tables](#list-of-tables)
 - [1. Method](#1-method)
   - [1.1 Test problem](#11-test-problem)
   - [1.2 Hardware](#12-hardware)
@@ -47,6 +48,25 @@ Speeds are in **cell updates per second**: cells × time steps ÷ wall-clock tim
   - [A17. CPU, planar Sod, MAXQ 7](#a17-cpu-planar-sod-maxq-7)
   - [A18. One GPU, planar Sod, single, MAXQ 7](#a18-one-gpu-planar-sod-single-maxq-7)
 
+## List of tables
+
+- [Table 1. Commands mg_g reads in each kind of run](#table-1) (section 1.1)
+- [Table 2. Aire's CPU and GPU nodes](#table-2) (section 1.2)
+- [Table 3. The nine programs, by MAXQ and precision](#table-3) (section 1.3.1)
+- [Table 4. Compilers and MPI](#table-4) (section 1.3.2)
+- [Table 5. Compiler and flags for each source file](#table-5) (section 1.3.2)
+- [Table 6. Libraries linked into mg_g](#table-6) (section 1.3.2)
+- [Table 7. All test cases](#table-7) (section 1.7)
+- [Table 8. Input files](#table-8) (section 1.7)
+- [Table 9. CPU, one MPI job over more cores: cell updates per second](#table-9) (section 2.1)
+- [Table 10. CPU, many separate 1-core jobs at once ($100^3$): cell updates per second](#table-10) (section 2.2)
+- [Table 11. One L40S and one core: cell updates per second](#table-11) (section 2.3)
+- [Table 12. Several L40S on 2 nodes ($630^3$, MAXQ 7)](#table-12) (section 2.4)
+- [Table 13. Sod with 50 scalars against plain Sod ($200^3$): cell updates per second](#table-13) (section 2.5)
+- [Table 14. Planar Sod, 400 × 400 × 800: cell updates per second](#table-14) (section 2.6)
+- [Table 15. Main memory per cell](#table-15) (section 2.7)
+- [Table 16. Aire against the desktop on the slide: cell updates per second](#table-16) (section 2.8)
+
 ## 1. Method
 
 ### 1.1 Test problem
@@ -69,7 +89,7 @@ Speeds are in **cell updates per second**: cells × time steps ÷ wall-clock tim
 **How it is run.** mg_g reads commands from a small input file on standard input. `march n` takes
 n time steps:
 
-**Table 1.** Commands mg_g reads in each kind of run
+<a id="table-1"></a>**Table 1.** Commands mg_g reads in each kind of run
 
 | Run | Commands | Steps |
 |---|---|---|
@@ -86,7 +106,7 @@ n time steps:
 
 ### 1.2 Hardware
 
-**Table 2.** Aire's CPU and GPU nodes
+<a id="table-2"></a>**Table 2.** Aire's CPU and GPU nodes
 
 | | CPU node | GPU node |
 |---|---|---|
@@ -114,7 +134,7 @@ every cell and face), so there is one program per MAXQ. The GPU code's limit on 
 follows it (`GQ = MAXQ` in `gpu.cu`). Each folder's `build.sh` sets MAXQ for its own build only and
 puts `struct.h` back to 12. Paths are relative to the `mg_glob` directory:
 
-**Table 3.** The nine programs, by MAXQ and precision
+<a id="table-3"></a>**Table 3.** The nine programs, by MAXQ and precision
 
 | MAXQ | CPU (double) | GPU, double on the card | GPU, single on the card |
 |---|---|---|---|
@@ -138,7 +158,7 @@ puts `struct.h` back to 12. Paths are relative to the `mg_glob` directory:
 All three programs are built by Sam's `makemg` from `src/Makefile`, after `module purge` and
 `module load openmpi/5.0.6/gcc-13.2.0_cuda-12.6.2`. Below, `$mg` is the `mg_glob` directory.
 
-**Table 4.** Compilers and MPI
+<a id="table-4"></a>**Table 4.** Compilers and MPI
 
 | Tool | Version |
 |---|---|
@@ -146,7 +166,7 @@ All three programs are built by Sam's `makemg` from `src/Makefile`, after `modul
 | MPI (`mpicc`, `mpic++` wrap GCC 13.2.0) | Open MPI 5.0.6 |
 | CUDA (`nvcc`, `libcudart`) | CUDA 12.6 (V12.6.77), from `/opt/apps/pkg/compilers/cuda/12.6.2` |
 
-**Table 5.** Compiler and flags for each source file
+<a id="table-5"></a>**Table 5.** Compiler and flags for each source file
 
 | Source files | Compiler | Flags |
 |---|---|---|
@@ -168,7 +188,7 @@ All three programs are built by Sam's `makemg` from `src/Makefile`, after `modul
 
 Everything is linked with `mpic++ -Ikpp_obj`, against:
 
-**Table 6.** Libraries linked into mg_g
+<a id="table-6"></a>**Table 6.** Libraries linked into mg_g
 
 | Library | What it is | How it was built |
 |---|---|---|
@@ -344,7 +364,7 @@ node and between nodes. Inside a node the runs use shared memory (`--mca pml ob1
 and between nodes plain TCP (`--mca pml ob1 --mca btl self,sm,tcp`). Processes are bound to cores
 (`--bind-to core`, filled in order), and the CPU runs use `norepart`.
 
-**Table 7.** All test cases (the inputs, build and script of each are in the [Appendix](#appendix-a-inputs-builds-and-scripts-of-each-case))
+<a id="table-7"></a>**Table 7.** All test cases (the inputs, build and script of each are in the [Appendix](#appendix-a-inputs-builds-and-scripts-of-each-case))
 
 | Folder in `speed_tests/` | Script | Problem | How it runs | Jobs |
 |---|---|---|---|---|
@@ -361,7 +381,7 @@ and between nodes plain TCP (`--mca pml ob1 --mca btl self,sm,tcp`). Processes a
 | `mg_cpu_double_q7` | `sodlast.sbatch` | planar Sod, 400 × 400 × 800 | 8, 16, 32, 64, 128 cores, one run after another, on a booked whole node | 9674624 |
 | `mg_gpu_single_q7` | `sodlast.sbatch` | planar Sod, 400 × 400 × 800 | 1 card, 1 core, single | 9674625 |
 
-**Table 8.** Input files
+<a id="table-8"></a>**Table 8.** Input files
 
 | File | Problem |
 |---|---|
@@ -391,7 +411,7 @@ t = 0.4 (CPU) and 2.3 (GPU).
 
 ### 2.1 CPU: one job over more cores (double precision)
 
-**Table 9.** CPU, one MPI job over more cores: cell updates per second
+<a id="table-9"></a>**Table 9.** CPU, one MPI job over more cores: cell updates per second
 
 | Processes | $100^3$ MAXQ 12 | $100^3$ MAXQ 7 | $200^3$ MAXQ 12 | $200^3$ MAXQ 7 | $400^3$ MAXQ 12 | $400^3$ MAXQ 7 |
 |---|---|---|---|---|---|---|
@@ -417,7 +437,7 @@ or $200^3$; not yet understood.
 
 ### 2.2 CPU: many separate 1-core jobs at once ($100^3$, double)
 
-**Table 10.** CPU, many separate 1-core jobs at once ($100^3$): cell updates per second
+<a id="table-10"></a>**Table 10.** CPU, many separate 1-core jobs at once ($100^3$): cell updates per second
 
 | Jobs at once | Each job, MAXQ 12 | All together, MAXQ 12 | Each job, MAXQ 7 | All together, MAXQ 7 |
 |---|---|---|---|---|
@@ -440,7 +460,7 @@ or $200^3$; not yet understood.
 
 ### 2.3 GPU: one L40S and one core
 
-**Table 11.** One L40S and one core: cell updates per second
+<a id="table-11"></a>**Table 11.** One L40S and one core: cell updates per second
 
 | Precision (on the card) | MAXQ | $100^3$ | $200^3$ | $400^3$ |
 |---|---|---|---|---|
@@ -462,7 +482,7 @@ or $200^3$; not yet understood.
 
 One process and one core per card. $630^3$ needs 2 GPU nodes for its main memory (about 206 GB per node).
 
-**Table 12.** Several L40S on 2 nodes ($630^3$, MAXQ 7)
+<a id="table-12"></a>**Table 12.** Several L40S on 2 nodes ($630^3$, MAXQ 7)
 
 | Cards | Precision (on the cards) | Time per step | Speed | Per card |
 |---|---|---|---|---|
@@ -482,7 +502,7 @@ The $200^3$ Sod carrying 50 advected scalars (`CASE SCALAR`, `SCALARS 50 ADVECT 
 programs, compared with the plain $200^3$ Sod (7 values per cell). CPU: one MPI job on 8–64 cores of
 a booked whole node, double. GPU: one card and one core.
 
-**Table 13.** Sod with 50 scalars against plain Sod ($200^3$): cell updates per second
+<a id="table-13"></a>**Table 13.** Sod with 50 scalars against plain Sod ($200^3$): cell updates per second
 
 | Run | 50 scalars | Plain Sod | Slowdown |
 |---|---|---|---|
@@ -508,7 +528,7 @@ Planar Sod (`CASE SODLAST`) on x, y from −25 to 25 and z from 0 to 100, cells 
 z = 50. The processes get slabs of x–y planes, so the waves cross them. CPU: one MPI job on 8–128
 cores of a booked whole node, double. GPU: one card and one core, single.
 
-**Table 14.** Planar Sod, 400 × 400 × 800: cell updates per second
+<a id="table-14"></a>**Table 14.** Planar Sod, 400 × 400 × 800: cell updates per second
 
 | Run | Speed | Times 8 cores |
 |---|---|---|
@@ -530,7 +550,7 @@ cores of a booked whole node, double. GPU: one card and one core, single.
 
 ### 2.7 Memory
 
-**Table 15.** Main memory per cell
+<a id="table-15"></a>**Table 15.** Main memory per cell
 
 | Run | Main memory per cell | Case |
 |---|---|---|
@@ -546,7 +566,7 @@ cores of a booked whole node, double. GPU: one card and one core, single.
 
 ### 2.8 CPU node vs GPU, and Aire vs the slide
 
-**Table 16.** Aire against the desktop on the slide: cell updates per second
+<a id="table-16"></a>**Table 16.** Aire against the desktop on the slide: cell updates per second
 
 | | Precision | Aire | Slide (Ryzen 9 9950X / RTX 5060) | Case |
 |---|---|---|---|---|
