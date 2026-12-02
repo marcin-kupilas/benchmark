@@ -14,7 +14,7 @@ a single university's own cluster.
 | System | Tier | Where | CPU per node | Cores per node | Memory per node | GPUs | Interconnect | Status |
 |---|---|---|---|---|---|---|---|---|
 | Aire | 3 | Leeds | 2 × AMD EPYC 9634 (Genoa-X, 84c, 2.2 GHz) | 168 | 768 GB | 3 × L40S (48 GB) on 28 nodes | 100 Gb/s Omni-Path | In service |
-| Calder | 3 | Leeds | 2 × AMD EPYC 9555 (Turin, 64c, 3.2 GHz) | 128 | 768 GB | 8 × H200 (141 GB) on 7 nodes | 100 Gb/s InfiniBand | Coming (targeted spring 2026) |
+| Calder | 3 | Leeds | 2 × AMD EPYC 9555 (Turin, 64c, 3.2 GHz) | 128 | 768 GB | 8 × H200 (141 GB) on 7 nodes | 100 Gb/s InfiniBand | In service (used for mg_g from 2 Dec 2026) |
 | Cirrus NCR | 1 | EPCC, Edinburgh | 2 × AMD EPYC 9825 (Turin, 144c, 2.2 GHz) | 288 | 768 GB / 1,536 GB | none | Slingshot 11, 2 × 200 Gb/s | In service; ARCHER2 projects moving here |
 | ARCHER2 | 1 | EPCC, Edinburgh | 2 × AMD EPYC 7742 (Rome, 64c, 2.25 GHz) | 128 | 256 / 512 GB | none (small MI210 testbed) | Slingshot | **Closed 20 Nov 2026** |
 | Isambard-AI | 1 (AIRR) | Bristol | 4 × NVIDIA Grace (72c Arm) | 288 | 512 GB LPDDR5X + 4 × 96 GB HBM3 | 4 × H100 (in GH200) | Slingshot 11, 4 × 200 Gb/s | In service |
@@ -47,11 +47,11 @@ Source: [Calder unveiled, ARC Leeds](https://arc.leeds.ac.uk/knowledge-centre/ca
 | Storage | 130 TB NVMe scratch; 3.6 PB Lustre scratch |
 | Network | 100 Gb/s Omni-Path; 25 Gb Ethernet |
 
-Measured details (from [mg_g_aire.md](mg_g_aire.md)): 772 GB usable per CPU node, 256 GB per GPU
+Measured details (from [mg_g.md](mg_g.md)): 772 GB usable per CPU node, 256 GB per GPU
 node; 7 cores share an L3 cache (24 chiplets), 21 cores share a NUMA domain (8 per node);
 Omni-Path (PSM2) crashed with Open MPI 5.0.6, so the runs used shared memory / TCP.
 
-### Calder (coming)
+### Calder (in service)
 
 | Component | Specification |
 |---|---|
@@ -64,6 +64,12 @@ Omni-Path (PSM2) crashed with Open MPI 5.0.6, so the runs used shared memory / T
 | Network | 100 Gb/s InfiniBand; 25 Gb Ethernet |
 | Timeline | Targeted operational spring 2026 |
 | Supplier | MTI, with Dell hardware and support from Cambridge Research Computing |
+
+Measured details (from [mg_g.md](mg_g.md), 2 Dec 2026): Slurm partitions `calder-cpu-turin` (95 nodes, 128
+cores and about 717 GB usable each) and `calder-gpu-hopper` (7 nodes, 8 × H200 NVL with 143 GB each, 128
+cores, about 1.4 TB). Software comes from calder's own Spack modules (`calder/cpu`, `calder/hopper`: gcc
+15.3.0, Open MPI 5.0.10, CUDA 13.3.0, nvhpc 26.3, Intel oneAPI 2026). The compute nodes mount only
+`/users`, `/scratch-calder` and `/flash-calder`, not Aire's scratch (the login nodes see it as `/scratch-aire`).
 
 Not on the page: operating system, scheduler, partitions, exact start date.
 
@@ -298,7 +304,7 @@ I/O-heavy to be limited by the spinning disk.
 ## Notes for benchmarking
 
 - mg_g on Aire is limited by memory bandwidth per chiplet / NUMA domain (see
-  [mg_g_aire.md](mg_g_aire.md)), so bandwidth per core matters more than core count:
+  [mg_g.md](mg_g.md)), so bandwidth per core matters more than core count:
   Azure HBv5 (HBM) and Cirrus / Calder / Hpc8a / H4D (Turin, DDR5) are the obvious CPU comparisons.
 - GPU comparisons: Aire L40S (measured), Calder H200, Isambard-AI GH200 (Arm host), Dawn MI355X
   (AMD — the CUDA code would need porting).

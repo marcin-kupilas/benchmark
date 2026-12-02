@@ -1,12 +1,20 @@
-# mg_g speed tests on Aire (CPU and GPU)
+# mg_g speed tests on Aire and calder (CPU and GPU)
 
 Speed of the `mg_g` code (`mg_glob`) on the Aire cluster, on its CPU nodes and its NVIDIA L40S
 GPUs, measured 24–27 Nov 2026. The test is the one used for the speed slide in `amr.pdf`
 (Sam's desktop: Ryzen 9 9950X CPU, RTX 5060 GPU), so the two can be compared.
 
+From 2 Dec 2026 the same tests also run on **calder**, Leeds' new cluster (128-core AMD EPYC 9555 CPU
+nodes, NVIDIA H200 GPUs): see [2.9 Calder](#29-calder-planar-sod-on-calder) and [A19](#a19-calder-planar-sod-maxq-7).
+Sections 1 and 2.1–2.8 are Aire.
+
 Speeds are in **cell updates per second**: cells × time steps ÷ wall-clock time.
 
 2026-12-02: speed_tests reorganised into <machine>/setup/<build> and <machine>/output/<build>; scripts renamed aire_*.sbatch.
+
+2026-12-02, 20:36: glob split into two self-contained trees, `glob/aire/` and `glob/calder/`. Aire's paths in
+this file (`glob/...`, `speed_tests/aire/setup/<build>/aire_<name>`) are now `glob/aire/...` and
+`glob/aire/speed_tests/setup/<build>/<name>`; each tree has its own `env.sh`.
 
 ## Contents
 
@@ -30,6 +38,7 @@ Speeds are in **cell updates per second**: cells × time steps ÷ wall-clock tim
   - [2.6 Planar Sod, 400 × 400 × 800 (1.28e8 cells, MAXQ 7)](#26-planar-sod-400--400--800-128e8-cells-maxq-7)
   - [2.7 Memory](#27-memory)
   - [2.8 CPU node vs GPU, and Aire vs the slide](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
+  - [2.9 Calder: planar Sod on calder](#29-calder-planar-sod-on-calder)
 - [Appendix A. Inputs, builds and scripts of each case](#appendix-a-inputs-builds-and-scripts-of-each-case)
   - [A1. CPU, one MPI job, MAXQ 12](#a1-cpu-one-mpi-job-maxq-12)
   - [A2. CPU, one MPI job, MAXQ 7](#a2-cpu-one-mpi-job-maxq-7)
@@ -49,6 +58,7 @@ Speeds are in **cell updates per second**: cells × time steps ÷ wall-clock tim
   - [A16. One GPU, Sod + 50 scalars, MAXQ 64, single and double](#a16-one-gpu-sod--50-scalars-maxq-64-single-and-double)
   - [A17. CPU, planar Sod, MAXQ 7](#a17-cpu-planar-sod-maxq-7)
   - [A18. One GPU, planar Sod, single, MAXQ 7](#a18-one-gpu-planar-sod-single-maxq-7)
+  - [A19. Calder, planar Sod, MAXQ 7](#a19-calder-planar-sod-maxq-7)
 
 ## List of tables
 
@@ -68,6 +78,8 @@ Speeds are in **cell updates per second**: cells × time steps ÷ wall-clock tim
 - [Table 14. Planar Sod, 400 × 400 × 800: cell updates per second](#table-14) (section 2.6)
 - [Table 15. Main memory per cell](#table-15) (section 2.7)
 - [Table 16. Aire against the desktop on the slide: cell updates per second](#table-16) (section 2.8)
+- [Table 17. Calder's CPU and GPU nodes](#table-17) (section 2.9)
+- [Table 18. Planar Sod, 400 × 400 × 800, on calder and Aire: cell updates per second](#table-18) (section 2.9)
 
 ## 1. Method
 
@@ -574,19 +586,19 @@ cores of a booked whole node, double. GPU: one card and one core, single.
 
 <a id="table-16"></a>**Table 16.** Aire against the desktop on the slide: cell updates per second
 
-| | Precision | Aire | Slide (Ryzen 9 9950X / RTX 5060) | Case |
-|---|---|---|---|---|
-| 1 CPU core | double | 1.1–1.2e6 | 1.8e6 | [A1](#a1-cpu-one-mpi-job-maxq-12), [A2](#a2-cpu-one-mpi-job-maxq-7) |
-| 16 cores, one MPI job ($100^3$) | double | 4.7e6 | 4.3e6 | [A2](#a2-cpu-one-mpi-job-maxq-7) |
-| Whole CPU node, one MPI job (168 cores, $400^3$) | double | 2.6–2.8e7 | – | [A1](#a1-cpu-one-mpi-job-maxq-12), [A2](#a2-cpu-one-mpi-job-maxq-7) |
-| Whole CPU node, 168 separate jobs ($100^3$) | double | 5.5e7 | – | [A3](#a3-cpu-separate-1-core-jobs-maxq-12) |
-| One GPU | double | 1.4–1.5e8 | 5.4e7 | [A6](#a6-one-gpu-double-maxq-12-1003-and-2003), [A8](#a8-one-gpu-double-maxq-7-1003-and-2003), [A10](#a10-one-gpu-double-maxq-12-4003) |
-| One GPU | single | 2.9–3.6e8 | 1.8–1.9e8 | [A7](#a7-one-gpu-single-maxq-12-1003-and-2003), [A9](#a9-one-gpu-single-maxq-7-1003-and-2003), [A11](#a11-one-gpu-single-maxq-12-4003) |
-| 6 GPUs, 2 nodes ($630^3$) | double / single | 4.8e8 / 1.1e9 | – | [A12](#a12-6-gpus-on-2-nodes-double-maxq-7-6303), [A13](#a13-6-gpus-on-2-nodes-single-maxq-7-6303) |
-| 2 GPUs, 2 nodes ($630^3$) | single | 3.8e8 | – | [A14](#a14-2-gpus-on-2-nodes-single-maxq-7-6303) |
-| One GPU, 50 scalars ($200^3$) | double / single | 8.4e6 / 1.7e7 | – | [A16](#a16-one-gpu-sod--50-scalars-maxq-64-single-and-double) |
-| 128 CPU cores, planar Sod (400 × 400 × 800) | double | 2.8e7 | – | [A17](#a17-cpu-planar-sod-maxq-7) |
-| One GPU, planar Sod (400 × 400 × 800) | single | 2.8e8 | – | [A18](#a18-one-gpu-planar-sod-single-maxq-7) |
+| Cells | Run | Precision | Aire | Slide (Ryzen 9 9950X / RTX 5060) | Case |
+|---|---|---|---|---|---|
+| $100^3$, $200^3$ | 1 CPU core ($100^3$, $200^3$) | double | 1.1–1.2e6 | 1.8e6 | [A1](#a1-cpu-one-mpi-job-maxq-12), [A2](#a2-cpu-one-mpi-job-maxq-7) |
+| $100^3$ | 16 cores, one MPI job ($100^3$) | double | 4.7e6 | 4.3e6 | [A2](#a2-cpu-one-mpi-job-maxq-7) |
+| $400^3$ | Whole CPU node, one MPI job (168 cores, $400^3$) | double | 2.6–2.8e7 | – | [A1](#a1-cpu-one-mpi-job-maxq-12), [A2](#a2-cpu-one-mpi-job-maxq-7) |
+| $100^3$ each | Whole CPU node, 168 separate jobs ($100^3$ each) | double | 5.5e7 | – | [A3](#a3-cpu-separate-1-core-jobs-maxq-12) |
+| $100^3$–$400^3$ | One GPU ($100^3$–$400^3$) | double | 1.4–1.5e8 | 5.4e7 | [A6](#a6-one-gpu-double-maxq-12-1003-and-2003), [A8](#a8-one-gpu-double-maxq-7-1003-and-2003), [A10](#a10-one-gpu-double-maxq-12-4003) |
+| $100^3$–$400^3$ | One GPU ($100^3$–$400^3$) | single | 2.9–3.6e8 | 1.8–1.9e8 | [A7](#a7-one-gpu-single-maxq-12-1003-and-2003), [A9](#a9-one-gpu-single-maxq-7-1003-and-2003), [A11](#a11-one-gpu-single-maxq-12-4003) |
+| $630^3$ | 6 GPUs, 2 nodes ($630^3$) | double / single | 4.8e8 / 1.1e9 | – | [A12](#a12-6-gpus-on-2-nodes-double-maxq-7-6303), [A13](#a13-6-gpus-on-2-nodes-single-maxq-7-6303) |
+| $630^3$ | 2 GPUs, 2 nodes ($630^3$) | single | 3.8e8 | – | [A14](#a14-2-gpus-on-2-nodes-single-maxq-7-6303) |
+| $200^3$ | One GPU, 50 scalars ($200^3$) | double / single | 8.4e6 / 1.7e7 | – | [A16](#a16-one-gpu-sod--50-scalars-maxq-64-single-and-double) |
+| $400^2 \times 800$ | 128 CPU cores, planar Sod (400 × 400 × 800) | double | 2.8e7 | – | [A17](#a17-cpu-planar-sod-maxq-7) |
+| $400^2 \times 800$ | One GPU, planar Sod (400 × 400 × 800) | single | 2.8e8 | – | [A18](#a18-one-gpu-planar-sod-single-maxq-7) |
 
 - **One L40S in double is about 5 whole CPU nodes** running one MPI job, or about 120 single cores. In
   single precision it is about 10 CPU nodes.
@@ -596,6 +608,39 @@ cores of a booked whole node, double. GPU: one card and one core, single.
   the CPU code with adaptive refinement can still win.
 - **With many species the card's lead shrinks:** with 50 scalars ($200^3$), one card in double is only 2.4
   times 64 CPU cores (see "Sod with 50 scalars" above).
+
+### 2.9 Calder: planar Sod on calder
+
+Calder is Leeds' new cluster; its own copy of the code is `glob/calder/` (see [A19](#a19-calder-planar-sod-maxq-7)).
+The test is the planar Sod of [2.6](#26-planar-sod-400--400--800-128e8-cells-maxq-7) (400 × 400 × 800 = 1.28e8
+cells, MAXQ 7), with the same scripts and steps as on Aire.
+
+<a id="table-17"></a>**Table 17.** Calder's CPU and GPU nodes
+
+| | CPU node (`calder-cpu-turin`) | GPU node (`calder-gpu-hopper`) |
+|---|---|---|
+| Processors | 2 × AMD EPYC 9555 (Turin), 128 cores | 2 × AMD EPYC 9555, 128 cores |
+| Cards | – | 8 × NVIDIA H200 NVL, 143 GB each |
+| Main memory (usable) | about 717 GB | about 1.4 TB |
+
+<a id="table-18"></a>**Table 18.** Planar Sod, 400 × 400 × 800, on calder and Aire: cell updates per second
+
+| Cells | Run | Precision | Calder | Aire | Calder / Aire |
+|---|---|---|---|---|---|
+| $400^2 \times 800$ | 8 CPU cores (400 × 400 × 800) | double | 7.92e6 | 3.21e6 | 2.5 |
+| $400^2 \times 800$ | 16 CPU cores (400 × 400 × 800) | double | 12.4e6 | 5.40e6 | 2.3 |
+| $400^2 \times 800$ | 32 CPU cores (400 × 400 × 800) | double | running (job 948205) | 7.91e6 | |
+| $400^2 \times 800$ | 64 CPU cores (400 × 400 × 800) | double | running (job 948205) | 16.2e6 | |
+| $400^2 \times 800$ | 128 CPU cores (400 × 400 × 800) | double | running (job 948205) | 27.7e6 | |
+| $400^2 \times 800$ | One GPU (400 × 400 × 800) | single | **8.46e8** (H200) | 2.82e8 (L40S) | 3.0 |
+| $400^2 \times 800$ | One GPU (400 × 400 × 800) | double | queued (job 948229) | – | |
+
+- **One H200 is 3.0 times one L40S** in single precision: 100 steps of 1.28e8 cells in 15.1 s
+  (march 110 took 37.05 s, march 10 took 21.92 s). The fixed cost per `march` is about 20 s, against 64 s on Aire.
+- **A calder core is about 2.4 times an Aire core** on 8–16 cores (3.2 GHz Turin against 2.2 GHz Genoa-X,
+  and a newer core). Calder has 128 cores per node against Aire's 168, so the CPU test stops at 128.
+- Main memory: 206 GB on the GPU run, 1.61 kB per cell (1.65 kB on Aire).
+- 2 Dec 2026; the remaining rows are added when the jobs finish.
 
 ## Appendix A. Inputs, builds and scripts of each case
 
@@ -4504,3 +4549,28 @@ grep -a -E 'GPU on|wall clock speed|that took|Error' sodlast.out > speeds.txt
 cat speeds.txt
 ```
 
+### A19. Calder, planar Sod, MAXQ 7
+
+Calder's own tree is `glob/calder/` (`source glob/calder/env.sh` first). Builds and scripts are in
+`glob/calder/speed_tests/setup/<build>/` (`build.sh`, `sodlast.sbatch`, `bin/`), results in
+`glob/calder/speed_tests/output/<build>/` (`run_<job>/`, `sodlast_<job>.log`). Calder's diary is
+`glob/calder/doc/scaling_tests.md`.
+
+| Build | Program | Modules | Job |
+|---|---|---|---|
+| `mg_cpu_double_q7` | `bin/mg_g` (`makemg mpi`) | `calder/cpu gcc/15.3.0 openmpi/5.0.10` | 948205, CPU, 8–128 cores of `calder-cpu077` |
+| `mg_gpu_single_q7` | `bin/mg_g_gpus` (`makemg gpus`) | `calder/hopper gcc/15.3.0 openmpi/5.0.10 cuda/13.3.0` | 948206, one H200 on `calder-h200-07` |
+| `mg_gpu_double_q7` | `bin/mg_g_gpu` (`makemg gpu`) | as GPU single | 948229, queued |
+
+Differences from Aire's builds (in `glob/calder/_cshrc` and `glob/calder/src/Makefile`):
+
+- **gcc 15.3.0** (Aire: 13.2.0). It makes implicit `int` and undeclared functions errors, and defaults to C23,
+  where `int (*f)()` means "no arguments": the C code is compiled with `-std=gnu17 -fpermissive`
+  (`lib/` through `Lib_opts`, the C files in `src/` through `COPTS`), as gcc 13 compiled it.
+- **CUDA 13.3.0, `nvcc -arch=sm_90`** for the H200 (Aire: CUDA 12.6.2, `sm_89` for the L40S), from `$CUDA_HOME`.
+- **Open MPI 5.0.10** (Aire: 5.0.6). The CPU and GPU module sets have different builds of it, so each
+  `build.sh` rebuilds `lib/*.a` with its own modules first.
+- The build runs `tcsh -f`: the shared home's `~/.cshrc` loads Aire modules.
+- Jobs use the `default` account. The CPU job books a whole node (`--ntasks-per-node=128 --exclusive --mem=0`);
+  the GPU jobs ask for `--gres=gpu:nvidia_h200:1`, one core and 240 GB.
+- Commands and timing are the same as on Aire ([A17](#a17-cpu-planar-sod-maxq-7), [A18](#a18-one-gpu-planar-sod-single-maxq-7)).
