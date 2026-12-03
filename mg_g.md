@@ -657,6 +657,7 @@ cells, MAXQ 7), with the same scripts and steps as on Aire.
 | $400^2 \times 800$ | 64 CPU cores (400 × 400 × 800) | double | 27.2e6 | 16.2e6 | 1.7 |
 | $400^2 \times 800$ | 128 CPU cores (400 × 400 × 800) | double | **53.6e6** | 27.7e6 | 1.9 |
 | $400^2 \times 800$ | One GPU (400 × 400 × 800) | single | **8.46e8** (H200) | 2.82e8 (L40S) | 3.0 |
+| $400^2 \times 800$ | 2 GPUs, one node (400 × 400 × 800) | single | **1.65e9** (2 × H200) | – | |
 | $400^2 \times 800$ | One GPU (400 × 400 × 800) | double | **5.36e8** (H200) | – | |
 | $400^2 \times 800$ | 2 GPUs, one node (400 × 400 × 800) | double | **1.03e9** (2 × H200) | – | |
 
@@ -680,6 +681,10 @@ cells, MAXQ 7), with the same scripts and steps as on Aire.
   too (about 11 s). On Aire 2 L40S on 2 nodes, over TCP, gave only 1.14 times one card
   ([Table 12](#table-12)): inside one node the edge-plane swaps cost almost nothing. Main memory 210 GB,
   as on one card. Job 955537, 19:44–19:46 on 3 Dec 2026, `calder-h200-01`, no errors.
+- **2 H200s on one node (single): 1.65e9, 1.95 times one card** (98% each). 100 steps in 7.8 s (march 110 took
+  19.11 s, march 10 took 11.36 s); fixed cost per `march` about 11 s. Single is 1.6 times double on 2 cards, as on
+  one. Main memory 207 GB. Job 958888 (`mg_gpu_single_q7/mgpu2_sodlast.sbatch`), 21:57–21:58 on 3 Dec 2026,
+  `calder-h200-01`, no errors.
 
 ## Appendix A. Inputs, builds and scripts of each case
 
@@ -4636,7 +4641,7 @@ Calder's own tree is `glob/calder/` (`source glob/calder/env.sh` first). Builds 
 | Build | Program | Modules | Job |
 |---|---|---|---|
 | `mg_cpu_double_q7` | `bin/mg_g` (`makemg mpi`) | `calder/cpu gcc/15.3.0 openmpi/5.0.10` | 948205, CPU, 8–128 cores of `calder-cpu077` |
-| `mg_gpu_single_q7` | `bin/mg_g_gpus` (`makemg gpus`) | `calder/hopper gcc/15.3.0 openmpi/5.0.10 cuda/13.3.0` | 948206, one H200 on `calder-h200-07` |
+| `mg_gpu_single_q7` | `bin/mg_g_gpus` (`makemg gpus`) | `calder/hopper gcc/15.3.0 openmpi/5.0.10 cuda/13.3.0` | 948206, one H200 on `calder-h200-07`; 958888, 2 H200s on `calder-h200-01` (`mgpu2_sodlast.sbatch`, `earfw_project`) |
 | `mg_gpu_double_q7` | `bin/mg_g_gpu` (`makemg gpu`) | as GPU single | 948647, one H200 on `calder-h200-07` (`earfw_project`); 955537, 2 H200s on `calder-h200-01` (`mgpu2_sodlast.sbatch`, `earfw_project`) |
 
 Differences from Aire's builds (in `glob/calder/_cshrc` and `glob/calder/src/Makefile`):
