@@ -633,7 +633,8 @@ cells, MAXQ 7), with the same scripts and steps as on Aire.
 | $400^2 \times 800$ | 64 CPU cores (400 × 400 × 800) | double | 27.2e6 | 16.2e6 | 1.7 |
 | $400^2 \times 800$ | 128 CPU cores (400 × 400 × 800) | double | **53.6e6** | 27.7e6 | 1.9 |
 | $400^2 \times 800$ | One GPU (400 × 400 × 800) | single | **8.46e8** (H200) | 2.82e8 (L40S) | 3.0 |
-| $400^2 \times 800$ | One GPU (400 × 400 × 800) | double | queued (job 948229) | – | |
+| $400^2 \times 800$ | One GPU (400 × 400 × 800) | double | **5.36e8** (H200) | – | |
+| $400^2 \times 800$ | 2 GPUs, one node (400 × 400 × 800) | double | **1.03e9** (2 × H200) | – | |
 
 - **One H200 is 3.0 times one L40S** in single precision: 100 steps of 1.28e8 cells in 15.1 s
   (march 110 took 37.05 s, march 10 took 21.92 s). The fixed cost per `march` is about 20 s, against 64 s on Aire.
@@ -641,9 +642,20 @@ cells, MAXQ 7), with the same scripts and steps as on Aire.
   8 cores (Aire: 8.6 times). Each doubling gives 1.4–2.0 times the speed; 32 to 64 cores gains least (1.37).
   Calder has 128 cores per node against Aire's 168, so the CPU test stops at 128.
 - **One H200 (single) is 16 times a whole calder CPU node (double)**; on Aire one L40S was 10 times 128 cores.
-- Main memory: 206 GB on the GPU run (1.61 kB per cell; 1.65 kB on Aire), 224 GB on the CPU runs (1.75 kB, as on Aire).
+- **One H200 in double: 5.36e8**, 100 steps in 23.9 s (march 110 took 46.71 s, march 10 took 22.82 s).
+  Single is only 1.6 times double on the H200 (2–2.5 times on the L40S, Table 11). In double one H200 is
+  10 times a whole calder CPU node, and about 3.6 times one L40S in double on cubes (1.4–1.5e8, Table 11;
+  Aire has no planar Sod run in double on a card).
+- Main memory: 206 GB on the GPU single run and 210 GB on the GPU double run (1.61–1.64 kB per cell;
+  1.65 kB on Aire), 224 GB on the CPU runs (1.75 kB, as on Aire).
 - CPU job 948205: 20:31–20:47 on 2 Dec 2026, 16 min for all five runs (on Aire about an hour), no errors.
-  The GPU double row is added when its job runs.
+  GPU double job 948647: 12:28–12:31 on 3 Dec 2026, no errors (first queued as 948229 under `default`;
+  resubmitted under `earfw_project`, whose fair share is much higher).
+- **2 H200s on one node (double): 1.03e9, 1.93 times one card** (each card at 97% of its speed alone).
+  100 steps in 12.4 s (march 110 took 24.59 s, march 10 took 12.22 s); the fixed cost per `march` halves
+  too (about 11 s). On Aire 2 L40S on 2 nodes, over TCP, gave only 1.14 times one card
+  ([Table 12](#table-12)): inside one node the edge-plane swaps cost almost nothing. Main memory 210 GB,
+  as on one card. Job 955537, 19:44–19:46 on 3 Dec 2026, `calder-h200-01`, no errors.
 
 ## Appendix A. Inputs, builds and scripts of each case
 
@@ -4563,7 +4575,7 @@ Calder's own tree is `glob/calder/` (`source glob/calder/env.sh` first). Builds 
 |---|---|---|---|
 | `mg_cpu_double_q7` | `bin/mg_g` (`makemg mpi`) | `calder/cpu gcc/15.3.0 openmpi/5.0.10` | 948205, CPU, 8–128 cores of `calder-cpu077` |
 | `mg_gpu_single_q7` | `bin/mg_g_gpus` (`makemg gpus`) | `calder/hopper gcc/15.3.0 openmpi/5.0.10 cuda/13.3.0` | 948206, one H200 on `calder-h200-07` |
-| `mg_gpu_double_q7` | `bin/mg_g_gpu` (`makemg gpu`) | as GPU single | 948229, queued |
+| `mg_gpu_double_q7` | `bin/mg_g_gpu` (`makemg gpu`) | as GPU single | 948647, one H200 on `calder-h200-07` (`earfw_project`); 955537, 2 H200s on `calder-h200-01` (`mgpu2_sodlast.sbatch`, `earfw_project`) |
 
 Differences from Aire's builds (in `glob/calder/_cshrc` and `glob/calder/src/Makefile`):
 
