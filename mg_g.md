@@ -120,6 +120,8 @@ n time steps:
 
 ### 1.2 Hardware
 
+**Machine:** Aire, its CPU and GPU nodes below. Calder's nodes are in [Table 17](#table-17) ([2.9](#29-calder-planar-sod-on-calder)).
+
 <a id="table-2"></a>**Table 2.** Aire's CPU and GPU nodes
 
 | | CPU node | GPU node |
@@ -132,6 +134,8 @@ Inside a CPU node, 7 cores share one L3 cache (a "chiplet", 24 in all), and 21 c
 share one set of memory channels (a NUMA domain, 8 in all).
 
 ### 1.3 Builds
+
+**Machine:** built on Aire's login node. The calder builds are in [A19](#a19-calder-planar-sod-maxq-7).
 
 - One source, three programs: CPU (`makemg mpi`), GPU with double-precision arithmetic on the card
   (`makemg gpu`), GPU with single precision on the card (`makemg gpus`). The CPU side is always
@@ -365,6 +369,8 @@ z = 50, so the shock runs up and the rarefaction runs down **across** the slab b
 
 ### 1.7 Tests
 
+**Machine:** Aire for every test in this section. The calder tests are in [2.9](#29-calder-planar-sod-on-calder) and [A19](#a19-calder-planar-sod-maxq-7).
+
 **Where they are.** All test scripts, inputs and results are in `glob/speed_tests/aire/` (moved to
 `glob/speed_tests/` on 30 Nov, and split by machine on 2 Dec). `aire/setup/<build>/` holds the
 scripts (`aire_*.sbatch`) and inputs (`.dat`); `aire/output/<build>/` holds each job's results and
@@ -429,6 +435,8 @@ t = 0.4 (CPU) and 2.3 (GPU).
 
 ### 2.1 CPU: one job over more cores (double precision)
 
+**Machine:** Aire, one CPU node (2 × AMD EPYC 9634, 168 cores; [Table 2](#table-2)), booked whole. The 1-core $400^3$ run (marked *) was on another Aire CPU node.
+
 <a id="table-9"></a>**Table 9.** CPU, one MPI job over more cores: cell updates per second
 
 | Processes | $100^3$ MAXQ 12 | $100^3$ MAXQ 7 | $200^3$ MAXQ 12 | $200^3$ MAXQ 7 | $400^3$ MAXQ 12 | $400^3$ MAXQ 7 |
@@ -455,6 +463,8 @@ or $200^3$; not yet understood.
 
 ### 2.2 CPU: many separate 1-core jobs at once ($100^3$, double)
 
+**Machine:** Aire, one CPU node (2 × AMD EPYC 9634, 168 cores; [Table 2](#table-2)), booked whole.
+
 <a id="table-10"></a>**Table 10.** CPU, many separate 1-core jobs at once ($100^3$): cell updates per second
 
 | Jobs at once | Each job, MAXQ 12 | All together, MAXQ 12 | Each job, MAXQ 7 | All together, MAXQ 7 |
@@ -478,6 +488,8 @@ or $200^3$; not yet understood.
 
 ### 2.3 GPU: one L40S and one core
 
+**Machine:** Aire, one GPU node, using one of its 3 NVIDIA L40S cards ([Table 2](#table-2)). The RTX 5060 row is Sam's desktop, taken from the slide.
+
 <a id="table-11"></a>**Table 11.** One L40S and one core: cell updates per second
 
 | Precision (on the card) | MAXQ | $100^3$ | $200^3$ | $400^3$ |
@@ -498,6 +510,8 @@ or $200^3$; not yet understood.
 
 ### 2.4 GPU: several L40S on 2 nodes ($630^3$ = 2.5e8 cells, MAXQ 7, MPI over TCP)
 
+**Machine:** Aire, two GPU nodes (3 NVIDIA L40S each; [Table 2](#table-2)), joined over TCP.
+
 One process and one core per card. $630^3$ needs 2 GPU nodes for its main memory (about 206 GB per node).
 
 <a id="table-12"></a>**Table 12.** Several L40S on 2 nodes ($630^3$, MAXQ 7)
@@ -515,6 +529,8 @@ One process and one core per card. $630^3$ needs 2 GPU nodes for its main memory
   the size of each card's slab.
 
 ### 2.5 Sod with 50 scalars ($200^3$, MAXQ 64, 57 values per cell)
+
+**Machine:** Aire. CPU rows: one CPU node (2 × AMD EPYC 9634, 168 cores). L40S rows: one L40S on a GPU node. The plain Sod column comes from the Aire runs of [2.1](#21-cpu-one-job-over-more-cores-double-precision) and [2.3](#23-gpu-one-l40s-and-one-core).
 
 The $200^3$ Sod carrying 50 advected scalars (`CASE SCALAR`, `SCALARS 50 ADVECT 50`), with the MAXQ 64
 programs, compared with the plain $200^3$ Sod (7 values per cell). CPU: one MPI job on 8–64 cores of
@@ -542,6 +558,8 @@ a booked whole node, double. GPU: one card and one core.
 
 ### 2.6 Planar Sod, 400 × 400 × 800 (1.28e8 cells, MAXQ 7)
 
+**Machine:** Aire. CPU rows: one CPU node (2 × AMD EPYC 9634, 168 cores). L40S row: one L40S on a GPU node. The same test on calder is in [2.9](#29-calder-planar-sod-on-calder).
+
 Planar Sod (`CASE SODLAST`) on x, y from −25 to 25 and z from 0 to 100, cells of 0.125, interface at
 z = 50. The processes get slabs of x–y planes, so the waves cross them. CPU: one MPI job on 8–128
 cores of a booked whole node, double. GPU: one card and one core, single.
@@ -568,6 +586,8 @@ cores of a booked whole node, double. GPU: one card and one core, single.
 
 ### 2.7 Memory
 
+**Machine:** Aire, the CPU and GPU node runs above. Calder's figures are in [2.9](#29-calder-planar-sod-on-calder).
+
 <a id="table-15"></a>**Table 15.** Main memory per cell
 
 | Run | Main memory per cell | Case |
@@ -583,6 +603,8 @@ cores of a booked whole node, double. GPU: one card and one core, single.
   $630^3$ needs 2 GPU nodes, and $800^3$ needs 4–5.
 
 ### 2.8 CPU node vs GPU, and Aire vs the slide
+
+**Machine:** the Aire column is Aire's CPU nodes (2 × AMD EPYC 9634, 168 cores) and L40S GPU nodes ([Table 2](#table-2)). The Slide column is Sam's desktop (Ryzen 9 9950X, RTX 5060), taken from the slide, not run by us.
 
 <a id="table-16"></a>**Table 16.** Aire against the desktop on the slide: cell updates per second
 
@@ -610,6 +632,8 @@ cores of a booked whole node, double. GPU: one card and one core, single.
   times 64 CPU cores (see "Sod with 50 scalars" above).
 
 ### 2.9 Calder: planar Sod on calder
+
+**Machine:** calder ([Table 17](#table-17)). CPU rows: one CPU node, `calder-cpu077` (`calder-cpu-turin`, 2 × AMD EPYC 9555, 128 cores). One-GPU rows (single and double): one NVIDIA H200 NVL on `calder-h200-07` (`calder-gpu-hopper`). 2-GPU row: two H200 NVL on one node, `calder-h200-01`. The Aire column is the Aire runs of [2.6](#26-planar-sod-400--400--800-128e8-cells-maxq-7) (one Aire CPU node; one L40S).
 
 Calder is Leeds' new cluster; its own copy of the code is `glob/calder/` (see [A19](#a19-calder-planar-sod-maxq-7)).
 The test is the planar Sod of [2.6](#26-planar-sod-400--400--800-128e8-cells-maxq-7) (400 × 400 × 800 = 1.28e8
@@ -664,6 +688,8 @@ script it was run with, copied from `glob/` on 2 Dec 2026. The flags were the sa
 of a folder; only the mg_g source changed between builds (see "Programs").
 
 ### A1. CPU, one MPI job, MAXQ 12
+
+**Machine:** Aire, one CPU node (2 × AMD EPYC 9634, 168 cores), booked whole.
 
 Job(s) 9624248. Script `speed_tests/aire/setup/mg_cpu_double/aire_cpu_scaling.sbatch`.
 
@@ -928,6 +954,8 @@ cat speeds.txt
 ```
 
 ### A2. CPU, one MPI job, MAXQ 7
+
+**Machine:** Aire, one CPU node (2 × AMD EPYC 9634, 168 cores), booked whole.
 
 Job(s) 9624288. Script `speed_tests/aire/setup/mg_cpu_double_q7/aire_cpu_scaling.sbatch`.
 
@@ -1208,6 +1236,8 @@ cat speeds.txt
 
 ### A3. CPU, separate 1-core jobs, MAXQ 12
 
+**Machine:** Aire, one CPU node (2 × AMD EPYC 9634, 168 cores), booked whole.
+
 Job(s) 9624249. Script `speed_tests/aire/setup/mg_cpu_double/aire_independent.sbatch`.
 
 **Results:** [Table 10 (2.2)](#22-cpu-many-separate-1-core-jobs-at-once-1003-double) (MAXQ 12 columns); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
@@ -1397,6 +1427,8 @@ cat speeds.txt
 ```
 
 ### A4. CPU, separate 1-core jobs, MAXQ 7
+
+**Machine:** Aire, one CPU node (2 × AMD EPYC 9634, 168 cores), booked whole.
 
 Job(s) 9624289. Script `speed_tests/aire/setup/mg_cpu_double_q7/aire_independent.sbatch`.
 
@@ -1603,6 +1635,8 @@ cat speeds.txt
 
 ### A5. CPU, one core, $400^3$, MAXQ 12
 
+**Machine:** Aire, one CPU node (2 × AMD EPYC 9634, 168 cores), booked whole; 1 core used. A different node from A1.
+
 Job(s) 9627465. Script `speed_tests/aire/setup/mg_cpu_double/aire_one_core_400.sbatch`.
 
 **Results:** [Table 9 (2.1)](#21-cpu-one-job-over-more-cores-double-precision) ($400^3$ MAXQ 12, 1 process, marked *)
@@ -1778,6 +1812,8 @@ cat speeds.txt
 ```
 
 ### A6. One GPU, double, MAXQ 12, $100^3$ and $200^3$
+
+**Machine:** Aire, one GPU node, one of its 3 NVIDIA L40S cards.
 
 Job(s) 9624225. Script `speed_tests/aire/setup/mg_gpu_double/aire_gpu_speed.sbatch`.
 
@@ -1999,6 +2035,8 @@ cat speeds.txt
 
 ### A7. One GPU, single, MAXQ 12, $100^3$ and $200^3$
 
+**Machine:** Aire, one GPU node, one of its 3 NVIDIA L40S cards.
+
 Job(s) 9624226. Script `speed_tests/aire/setup/mg_gpu_single/aire_gpu_speed.sbatch`.
 
 **Results:** [Table 11 (2.3)](#23-gpu-one-l40s-and-one-core) (single, MAXQ 12, $100^3$ and $200^3$); [Table 13 (2.5)](#25-sod-with-50-scalars-2003-maxq-64-57-values-per-cell) (plain Sod column, single); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
@@ -2219,6 +2257,8 @@ cat speeds.txt
 ```
 
 ### A8. One GPU, double, MAXQ 7, $100^3$ and $200^3$
+
+**Machine:** Aire, one GPU node, one of its 3 NVIDIA L40S cards.
 
 Job(s) 9624290. Script `speed_tests/aire/setup/mg_gpu_double_q7/aire_gpu_speed.sbatch`.
 
@@ -2455,6 +2495,8 @@ cat speeds.txt
 
 ### A9. One GPU, single, MAXQ 7, $100^3$ and $200^3$
 
+**Machine:** Aire, one GPU node, one of its 3 NVIDIA L40S cards.
+
 Job(s) 9624291. Script `speed_tests/aire/setup/mg_gpu_single_q7/aire_gpu_speed.sbatch`.
 
 **Results:** [Table 11 (2.3)](#23-gpu-one-l40s-and-one-core) (single, MAXQ 7); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
@@ -2690,6 +2732,8 @@ cat speeds.txt
 
 ### A10. One GPU, double, MAXQ 12, $400^3$
 
+**Machine:** Aire, one GPU node, one of its 3 NVIDIA L40S cards.
+
 Job(s) 9627466. Script `speed_tests/aire/setup/mg_gpu_double/aire_gpu_400.sbatch`.
 
 **Results:** [Table 11 (2.3)](#23-gpu-one-l40s-and-one-core) (double, MAXQ 12, $400^3$); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
@@ -2869,6 +2913,8 @@ cat speeds.txt
 ```
 
 ### A11. One GPU, single, MAXQ 12, $400^3$
+
+**Machine:** Aire, one GPU node, one of its 3 NVIDIA L40S cards.
 
 Job(s) 9627467. Script `speed_tests/aire/setup/mg_gpu_single/aire_gpu_400.sbatch`.
 
@@ -3050,6 +3096,8 @@ cat speeds.txt
 ```
 
 ### A12. 6 GPUs on 2 nodes, double, MAXQ 7, $630^3$
+
+**Machine:** Aire, two GPU nodes, all 3 NVIDIA L40S cards on each (6 cards), over TCP.
 
 Job(s) 9637625. Script `speed_tests/aire/setup/mg_gpu_double_q7/aire_mgpu_630.sbatch`.
 
@@ -3250,6 +3298,8 @@ cat speeds.txt
 
 ### A13. 6 GPUs on 2 nodes, single, MAXQ 7, $630^3$
 
+**Machine:** Aire, two GPU nodes, all 3 NVIDIA L40S cards on each (6 cards), over TCP.
+
 Job(s) 9637624. Script `speed_tests/aire/setup/mg_gpu_single_q7/aire_mgpu_630.sbatch`.
 
 **Results:** [Table 12 (2.4)](#24-gpu-several-l40s-on-2-nodes-6303--25e8-cells-maxq-7-mpi-over-tcp) (6 cards, single); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
@@ -3449,6 +3499,8 @@ cat speeds.txt
 
 ### A14. 2 GPUs on 2 nodes, single, MAXQ 7, $630^3$
 
+**Machine:** Aire, two GPU nodes, one NVIDIA L40S on each (2 cards), over TCP.
+
 Job(s) 9657388. Script `speed_tests/aire/setup/mg_gpu_single_q7/aire_mgpu2_630.sbatch`.
 
 **Results:** [Table 12 (2.4)](#24-gpu-several-l40s-on-2-nodes-6303--25e8-cells-maxq-7-mpi-over-tcp) (2 cards, single); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
@@ -3647,6 +3699,8 @@ cat speeds.txt
 ```
 
 ### A15. CPU, Sod + 50 scalars, MAXQ 64
+
+**Machine:** Aire, one CPU node (2 × AMD EPYC 9634, 168 cores), booked whole.
 
 Job(s) 9659058. Script `speed_tests/aire/setup/mg_cpu_double_q64/aire_s50_200.sbatch`.
 
@@ -3855,6 +3909,8 @@ cat speeds.txt
 ```
 
 ### A16. One GPU, Sod + 50 scalars, MAXQ 64, single and double
+
+**Machine:** Aire, one GPU node, one of its 3 NVIDIA L40S cards.
 
 Job(s) 9659059. Script `speed_tests/aire/setup/mg_gpu_single_q64/aire_s50_200.sbatch`.
 
@@ -4159,6 +4215,8 @@ cat speeds.txt
 
 ### A17. CPU, planar Sod, MAXQ 7
 
+**Machine:** Aire, one CPU node (2 × AMD EPYC 9634, 168 cores), booked whole.
+
 Job(s) 9674624. Script `speed_tests/aire/setup/mg_cpu_double_q7/aire_sodlast.sbatch`.
 
 **Results:** [Table 14 (2.6)](#26-planar-sod-400--400--800-128e8-cells-maxq-7) (CPU rows); [Table 15 (2.7)](#27-memory); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
@@ -4368,6 +4426,8 @@ cat speeds.txt
 
 ### A18. One GPU, planar Sod, single, MAXQ 7
 
+**Machine:** Aire, one GPU node, one of its 3 NVIDIA L40S cards.
+
 Job(s) 9674625. Script `speed_tests/aire/setup/mg_gpu_single_q7/aire_sodlast.sbatch`.
 
 **Results:** [Table 14 (2.6)](#26-planar-sod-400--400--800-128e8-cells-maxq-7) (L40S row); [Table 15 (2.7)](#27-memory); [Table 16 (2.8)](#28-cpu-node-vs-gpu-and-aire-vs-the-slide)
@@ -4565,6 +4625,8 @@ cat speeds.txt
 ```
 
 ### A19. Calder, planar Sod, MAXQ 7
+
+**Machine:** calder. CPU: one CPU node, `calder-cpu077` (2 × AMD EPYC 9555, 128 cores), booked whole. One GPU (single and double): one NVIDIA H200 NVL on `calder-h200-07`. Two GPUs (double): two H200 NVL on one node, `calder-h200-01`.
 
 Calder's own tree is `glob/calder/` (`source glob/calder/env.sh` first). Builds and scripts are in
 `glob/calder/speed_tests/setup/<build>/` (`build.sh`, `sodlast.sbatch`, `bin/`), results in
