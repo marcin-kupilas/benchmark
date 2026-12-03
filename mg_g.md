@@ -633,7 +633,7 @@ cores of a booked whole node, double. GPU: one card and one core, single.
 
 ### 2.9 Calder: planar Sod on calder
 
-**Machine:** calder ([Table 17](#table-17)). CPU rows: one CPU node, `calder-cpu077` (`calder-cpu-turin`, 2 × AMD EPYC 9555, 128 cores). One-GPU rows (single and double): one NVIDIA H200 NVL on `calder-h200-07` (`calder-gpu-hopper`). 2-GPU row: two H200 NVL on one node, `calder-h200-01`. The Aire column is the Aire runs of [2.6](#26-planar-sod-400--400--800-128e8-cells-maxq-7) (one Aire CPU node; one L40S).
+**Machine:** calder ([Table 17](#table-17)). CPU rows: one CPU node, `calder-cpu077` (`calder-cpu-turin`, 2 × AMD EPYC 9555, 128 cores). One-GPU rows (single and double): one NVIDIA H200 NVL on `calder-h200-07` (`calder-gpu-hopper`). 2-GPU rows (double and single): two H200 NVL on one node, `calder-h200-01`. The Aire column is the Aire runs of [2.6](#26-planar-sod-400--400--800-128e8-cells-maxq-7) (one Aire CPU node; one L40S).
 
 Calder is Leeds' new cluster; its own copy of the code is `glob/calder/` (see [A19](#a19-calder-planar-sod-maxq-7)).
 The test is the planar Sod of [2.6](#26-planar-sod-400--400--800-128e8-cells-maxq-7) (400 × 400 × 800 = 1.28e8
@@ -4631,7 +4631,7 @@ cat speeds.txt
 
 ### A19. Calder, planar Sod, MAXQ 7
 
-**Machine:** calder. CPU: one CPU node, `calder-cpu077` (2 × AMD EPYC 9555, 128 cores), booked whole. One GPU (single and double): one NVIDIA H200 NVL on `calder-h200-07`. Two GPUs (double): two H200 NVL on one node, `calder-h200-01`.
+**Machine:** calder. CPU: one CPU node, `calder-cpu077` (2 × AMD EPYC 9555, 128 cores), booked whole. One GPU (single and double): one NVIDIA H200 NVL on `calder-h200-07`. Two GPUs (double and single): two H200 NVL on one node, `calder-h200-01`.
 
 Calder's own tree is `glob/calder/` (`source glob/calder/env.sh` first). Builds and scripts are in
 `glob/calder/speed_tests/setup/<build>/` (`build.sh`, `sodlast.sbatch`, `bin/`), results in
