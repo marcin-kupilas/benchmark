@@ -651,15 +651,15 @@ cells, MAXQ 7), with the same scripts and steps as on Aire.
 
 | Cells | Run | Precision | Calder | Aire | Calder / Aire |
 |---|---|---|---|---|---|
-| $400^2 \times 800$ | 8 CPU cores (400 × 400 × 800) | double | 7.92e6 | 3.21e6 | 2.5 |
-| $400^2 \times 800$ | 16 CPU cores (400 × 400 × 800) | double | 12.4e6 | 5.40e6 | 2.3 |
-| $400^2 \times 800$ | 32 CPU cores (400 × 400 × 800) | double | 19.8e6 | 7.91e6 | 2.5 |
-| $400^2 \times 800$ | 64 CPU cores (400 × 400 × 800) | double | 27.2e6 | 16.2e6 | 1.7 |
-| $400^2 \times 800$ | 128 CPU cores (400 × 400 × 800) | double | **53.6e6** | 27.7e6 | 1.9 |
-| $400^2 \times 800$ | One GPU (400 × 400 × 800) | single | **8.46e8** (H200) | 2.82e8 (L40S) | 3.0 |
-| $400^2 \times 800$ | 2 GPUs, one node (400 × 400 × 800) | single | **1.65e9** (2 × H200) | – | |
-| $400^2 \times 800$ | One GPU (400 × 400 × 800) | double | **5.36e8** (H200) | – | |
-| $400^2 \times 800$ | 2 GPUs, one node (400 × 400 × 800) | double | **1.03e9** (2 × H200) | – | |
+| $400^2 \times 800$ | 8 CPU cores | double | 7.92e6 | 3.21e6 | 2.5 |
+| $400^2 \times 800$ | 16 CPU cores | double | 12.4e6 | 5.40e6 | 2.3 |
+| $400^2 \times 800$ | 32 CPU cores  | double | 19.8e6 | 7.91e6 | 2.5 |
+| $400^2 \times 800$ | 64 CPU cores  | double | 27.2e6 | 16.2e6 | 1.7 |
+| $400^2 \times 800$ | 128 CPU cores  | double | **53.6e6** | 27.7e6 | 1.9 |
+| $400^2 \times 800$ | One GPU  | single | **8.46e8** (H200) | 2.82e8 (L40S) | 3.0 |
+| $400^2 \times 800$ | 2 GPUs, one node  | single | **1.65e9** (2 × H200) | – | |
+| $400^2 \times 800$ | One GPU  | double | **5.36e8** (H200) | – | |
+| $400^2 \times 800$ | 2 GPUs, one node  | double | **1.03e9** (2 × H200) | – | |
 
 - **One H200 is 3.0 times one L40S** in single precision: 100 steps of 1.28e8 cells in 15.1 s
   (march 110 took 37.05 s, march 10 took 21.92 s). The fixed cost per `march` is about 20 s, against 64 s on Aire.
